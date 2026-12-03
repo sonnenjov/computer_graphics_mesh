@@ -1,0 +1,502 @@
+const FOREGROUND = "#50FF50"
+const BACKGROUND = "#101010"
+
+
+console.log(grafika);
+grafika.width = window.innerWidth
+grafika.height = window.innerHeight;
+const ctx =  grafika.getContext("2d");
+const img = ctx.createImageData(grafika.width, grafika.height);
+console.log(img.width)
+
+const zBuff = new Float32Array(img.width*img.height);
+
+
+
+
+
+
+
+function setPixel(x,y,r,g,b){
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || x>= img.width || y < 0 || y >= img.height) {
+        return;
+    }
+    const i = (y * img.width + x) * 4;
+    img.data[i]   = r;
+    img.data[i+1] = g;
+    img.data[i+2] = b;
+    img.data[i+3] = 255;
+}
+
+
+
+
+
+function drawLineH(p0,p1) {
+     // BRESENHAM ALGORITAM
+    p0 = { x: Math.round(p0.x), y: Math.round(p0.y) };
+    p1 = { x: Math.round(p1.x), y: Math.round(p1.y) };
+    if (p0.x > p1.x) {
+        [p0.x,p1.x] = [p1.x, p0.x];
+        [p0.y,p1.y] = [p1.y,p0.y];
+    }
+
+    let dx = p1.x - p0.x;
+    let dy = p1.y - p0.y;
+    let dir  = (dy<0) ? -1 : 1
+    dy *= dir;
+    if (dx != 0) {
+        //const m = dy/dx;
+        let y = p0.y;
+            //const initiaVlP  = 2*dy - dx;
+        let p = 2*dy -dx;
+        for (let i =0;i<=dx;++i) {
+            setPixel(p0.x+i,y,80,255,80);
+//
+            //const py = m*(i+1) + y0;
+            //const d0 = py - y;
+            //const d1 = (y+1) - py;
+            //const p     = 2*dy*i +2*dy + 2*y0*dx - 2*y*dx -dx;
+            //const nextP = 2*dy*(i+1) - 2*dx*(yNext)
+            //const pStep = 2*dy*(i+1 - i) - 2*dx*(yNext -y)
+            //const pIncreased =  p + 2*dy - 2*dx;
+            //const pUnchanged =  p + 2*dy 
+//
+//
+            if (p >= 0) {
+                y+=dir;
+                p = p- 2*dx;
+            }
+            p = p+ 2*dy;
+            
+        }
+    }
+
+}
+
+
+
+
+
+
+
+function drawLineV(p0,p1) {
+ // BRESENHAM ALGORITAM
+   
+    p0 = { x: Math.round(p0.x), y: Math.round(p0.y) };
+    p1 = { x: Math.round(p1.x), y: Math.round(p1.y) };
+
+    if (p0.y > p1.y) {
+        [p0.x,p1.x] = [p1.x, p0.x];
+        [p0.y,p1.y] = [p1.y,p0.y];
+    }
+
+    let dx = p1.x - p0.x;
+    let dy = p1.y - p0.y;
+    let dir  = (dx<0) ? -1 : 1
+    dx *= dir;
+    if (dy != 0) {
+        //const m = dy/dx;
+        let x = p0.x;
+            //const initiaVlP  = 2*dy - dx;
+        let p = 2*dx -dy;
+        for (let i =0;i<=dy;++i) {
+            setPixel(x,p0.y+i,80,255,80);
+//
+            //const py = m*(i+1) + y0;
+            //const d0 = py - y;
+            //const d1 = (y+1) - py;
+            //const p     = 2*dy*i +2*dy + 2*y0*dx - 2*y*dx -dx;
+            //const nextP = 2*dy*(i+1) - 2*dx*(yNext)
+            //const pStep = 2*dy*(i+1 - i) - 2*dx*(yNext -y)
+            //const pIncreased =  p + 2*dy - 2*dx;
+            //const pUnchanged =  p + 2*dy 
+//
+//
+            if (p >= 0) {
+                x+=dir;
+                p = p- 2*dy;
+            }
+            p = p+ 2*dx;
+            
+        }
+    }
+
+}
+
+
+
+
+
+
+
+
+
+
+function drawLine(p0,p1) {
+
+
+
+
+    //// DDA ALGORITAM
+    ////const dx = p1.x-p0.x;
+    ////const dy = p1.y-p0.y;
+    ////const step = Math.max(Math.abs(dx), Math.abs(dy))    
+    ////if (step != 0) {
+        ////const stepX = dx/step;
+        ////const stepY = dy/step;
+        ////for (let i=0;i<=step;++i) {
+            ////setPixel(Math.round(p0.x+i*stepX), Math.round(p0.y+i * stepY),80,255,80);
+        ////}
+    ////}
+    //        //
+
+
+
+    if (Math.abs(p1.x - p0.x) > Math.abs(p1.y - p0.y)) {
+        drawLineH(p0,p1);
+    } else {
+        drawLineV(p0,p1);
+    }
+}
+
+function point({ x , y }) {
+    const s = 10;
+    ctx.fillStyle = FOREGROUND;
+    ctx.fillRect(x - s/2,y - s/2,s,s);
+}
+
+
+
+function screen(p) {
+   return {
+       x: (p.x+1)/2*grafika.width ,
+       y: (1- (p.y+1)/2)*grafika.height,
+   }
+
+}
+const FOV = Math.PI / 3;
+const f = 1/Math.tan(FOV/2);
+
+function project({x,y,z}) {
+    return {
+        x: x * f /z,
+        y: y * f/z
+
+    }
+}
+
+
+
+
+
+function rotate_xz({x,y,z}, angle) {
+    let c  = Math.cos(angle);
+    let s  = Math.sin(angle);
+    return {
+                x: x*c- z*s,
+                y,
+                z: x*s + z*c,
+    }
+}
+
+
+function rotate_yz({x,y,z}, angle) {
+    let c  = Math.cos(angle);
+    let s  = Math.sin(angle);
+    return {
+                x: x,
+                y: y*c - z*s,
+                z: y*s + z*c,
+    }
+}
+
+
+function rotate_xy({x,y,z}, angle) {
+    let c  = Math.cos(angle);
+    let s  = Math.sin(angle);
+    return {
+                x: x*c - y*s,
+                y: x*s + y*c,
+                z: z,
+    }
+}
+
+
+
+const cam = {x:0,y:0,z:-19.5,yaw:0,pitch:0};
+
+
+
+function wTc(p) {
+    let x = p.x -cam.x;
+    let y = p.y -cam.y;
+    let z = p.z -cam.z;
+    let c = Math.cos(-cam.yaw);
+    let s = Math.sin(-cam.yaw);
+    [x,z] = [x*c+z*s, -x*s+z*c];
+    
+    c = Math.cos(-cam.pitch); s = Math.sin(-cam.pitch);
+    [y, z] = [y * c - z * s, y * s + z * c];
+
+    return { x, y, z };
+
+}
+
+
+const {vs,fs} = mapobj(MODEL)
+console.log("vs:",vs)
+console.log("fs:",fs)
+const colors = [];
+const rand = () => Math.floor(Math.random()*256);
+for (let f of fs) {
+    colors.push([rand(),rand(),rand()])
+}
+
+console.log(colors);
+
+
+
+
+
+const FPS = 60;
+let dz = 1;
+let angle = 0
+
+function line(p1,p2) {
+    ctx.lineWidth =2;
+    ctx.strokeStyle = FOREGROUND;
+    ctx.beginPath();
+    ctx.moveTo(p1.x,p1.y);
+    ctx.lineTo(p2.x,p2.y);
+    ctx.stroke();
+
+}
+
+function translate_z({x,y,z},dz) {
+    return {x,y,z: z+dz}
+
+}
+
+function translate_y({x,y,z},dz) {
+    return {x,y:y+dz,z}
+
+}
+
+function translate_x({x,y,z},dz) {
+    return {x:x+dz,y,z}
+
+}
+
+const keys = new Set();
+window.addEventListener("keydown", e => keys.add(e.key.toLowerCase()))
+window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()))
+
+function getRandomColor() {
+  var letters = '0123456789ABCDEF';
+  var color = '#';
+  for (var i = 0; i < 6; i++) {
+    color += letters[Math.floor(Math.random() * 16)];
+  }
+  return color;
+}
+
+function fillTriangle({a,b,c,ca,cb,cc,svetl}) {
+    let maxX = Math.ceil(Math.max(a.x,b.x,c.x))
+    let minX = Math.floor(Math.min(a.x,b.x,c.x))
+    let maxY = Math.ceil(Math.max(a.y,b.y,c.y))
+    let minY = Math.floor(Math.min(a.y,b.y,c.y))
+    if (minX < 0) minX = 0;
+    if (maxX > img.width -1) maxX = img.width -1;
+    if (minY < 0) minY = 0;
+    if (maxY > img.height -1) maxY = img.height -1;
+    const surface = (b.x -a.x) * (c.y-a.y) - (b.y - a.y ) * (c.x -a.x);
+    if (surface == 0) {
+        return;
+    }
+    for(let y=minY;y<= maxY;y++) {
+        for(let x=minX;x<= maxX;x++) {
+            let piks = {x: x+0.5, y: y+0.5}
+      
+            const w1 = (a.x -c.x) * (piks.y-c.y) - (a.y - c.y ) * (piks.x -c.x);
+            const w0 = (c.x -b.x) * (piks.y-b.y) - (c.y - b.y ) * (piks.x -b.x);
+            const w2 = (b.x -a.x) * (piks.y-a.y) - (b.y - a.y ) * (piks.x -a.x);
+             if (w0 >=0 && w1 >= 0 && w2 >= 0 || w0 <= 0 && w1 <= 0 && w2 <= 0 ) {
+            //     setPixel(x,y,color[0],color[1], color[2]);
+             
+
+            let tezina_a = w0/surface;
+            let tezina_b = w1/surface;
+            let tezina_c = w2/surface;
+            
+    
+                let r = tezina_a * ca[0] + tezina_b * cb[0] + tezina_c * cc[0];
+                let g = tezina_a * ca[1] + tezina_b * cb[1] + tezina_c * cc[1];
+                let bl = tezina_a * ca[2] + tezina_b * cb[2] + tezina_c * cc[2];
+                r=r*svetl;
+                g=g*svetl;
+                bl=bl*svetl;
+
+            let dubina_piksela = tezina_a * a.z + tezina_b * b.z + tezina_c * c.z;
+            const zi = y * img.width + x;
+            if(dubina_piksela < zBuff[zi]) {  
+            zBuff[zi] = dubina_piksela;
+
+            setPixel(x,y,r,g, bl);
+            }
+            }
+        }
+    }
+
+}
+
+
+function clear() {
+    for (let i = 0; i < img.data.length; i += 4) {
+        img.data[i]     = 16;   // R
+        img.data[i + 1] = 16;   // G
+        img.data[i + 2] = 16;   // B
+        img.data[i + 3] = 255;  // A
+        
+    }
+    zBuff.fill(Infinity);
+
+}
+function oduzimanjevektora(v1,v2) {
+    return {
+        x: v2.x - v1.x,
+        y: v2.y - v1.y,
+        z:v2.z - v1.z
+    }
+}
+function vektorski(v1,v2) {
+    return {
+        x: v1.y*v2.z - v1.z *v2.y,
+        y: v1.z*v2.x - v1.x *v2.z,
+        z: v1.x*v2.y - v1.y *v2.x,
+    }
+}
+
+
+function skalarni(v1,v2) {
+    return v1.x*v2.x + v1.y*v2.y + v1.z*v2.z;
+}
+
+function duzina(v1)
+{
+    let sqrrt = Math.sqrt(Math.pow(v1.x,2)+Math.pow(v1.y,2)+Math.pow(v1.z,2))
+    return sqrrt;
+}
+
+function normalizacija(v,duzina) {
+    if (duzina == 0) {
+        return;
+    }
+    return {
+        x: v.x/duzina,
+        y: v.y/duzina,
+        z: v.z/duzina
+
+    }
+}
+
+let svetlo = {x: 0.2,y: 0.4,z: -0.3};
+function frame() {
+    const dt = 1/FPS
+    const speed = 21* dt;
+    
+    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);   // forward
+    const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);  // right
+    if (keys.has("w")) { cam.x += fx * speed; cam.z += fz * speed; }
+    if (keys.has("s")) { cam.x -= fx * speed; cam.z -= fz * speed; }
+    if (keys.has("d")) { cam.x += rx * speed; cam.z += rz * speed; }
+    if (keys.has("a")) { cam.x -= rx * speed; cam.z -= rz * speed; }
+
+    
+    //angle+=Math.PI*dt
+    //clear(); 
+    ////for (const v of vs) {   
+            ////point(screen(project(translate_z(rotate_xz(v,angle),dz))));
+    ////}
+    //for (const f of fs) {
+        //for (let i = 0;i< f.length;++i) {
+            //const a = vs[f[i]]
+            //const b = vs[f[(i+1)%f.length]];   
+            //const pa = wTc(rotate_xz(a, angle));
+            //const pb = wTc(rotate_xz(b, angle));
+            //if (pa.z < 0.1 || pb.z < 0.1) continue; 
+            //drawLine(screen(project(pa)), screen(project(pb)));
+            ////line(
+            ////screen(project(translate_z(rotate_xz(a,angle),dz))),
+            ////screen(project(translate_z(rotate_xz(b,angle),dz)))
+            ////);
+        //}
+    //}
+
+        clear();                           
+
+    
+        const camVs = vs.map((v) => wTc(v));
+        const lista = []
+        //for (let f of fs) {
+            //let a = camVs[f[0]]
+            //let b = camVs[f[1]]
+            //let c = camVs[f[2]]
+        //}
+    //bolja solucija =>
+        //
+        for (let t=0;t< fs.length;t++) {
+            const face = fs[t];
+            
+            
+            let a = camVs[face[0]]
+            let b = camVs[face[1]]
+            let c = camVs[face[2]]
+            if (a.z < 0.1 || b.z < 0.1 || c.z < 0.1) {
+                continue;
+            }
+            const str_jedan = oduzimanjevektora(a,b)
+            const str_dva = oduzimanjevektora(a,c)
+            const normala = vektorski(str_jedan, str_dva);
+            const duz = duzina(normala);
+            const jed_norm = normalizacija(normala, duz);
+            const odbacivanje = skalarni(jed_norm,a);
+            if(odbacivanje > 0) {
+                continue;
+            }
+            let svetlina_skalarni  = skalarni(jed_norm, svetlo);
+            const svetlina = 0.1 +0.9 * Math.max(0,svetlina_skalarni);
+            lista.push({
+                  a: {...screen(project(a)),z: a.z},
+                    b:{...screen(project(b)),z: b.z},
+                    c: {...screen(project(c)),z: c.z},
+                    ca: [200,200,200],
+                    cb: [200,200,200],
+                    cc: [200,200,200],
+                    // ca: colors[face[0]],
+                    // cb: colors[face[1]],
+                    // cc: colors[face[2]],
+                    svetl: svetlina,
+        });
+
+        }
+        // lista.sort((p,q) => q.depth - p.depth);
+        for (const el of lista) {
+            fillTriangle(el);
+        }  
+ 
+        ctx.putImageData(img, 0, 0);
+    setTimeout(frame, 1000/FPS);
+}
+
+setTimeout(frame, 1000/FPS);
+
+grafika.addEventListener("click", () => grafika.requestPointerLock());
+document.addEventListener("mousemove", e => {
+    if (document.pointerLockElement !== grafika) return;
+    cam.yaw   += e.movementX * 0.0003;
+    cam.pitch += e.movementY * 0.0003;
+    cam.pitch = Math.max(-1.5, Math.min(1, cam.pitch));
+});

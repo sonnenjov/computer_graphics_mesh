@@ -1,0 +1,118 @@
+1. pomeri kameru (WASD)
+  2. clear()
+  3. camVs = vs.map(wTc)              ← korak 1
+  4. za svaki trougao:
+       - uzmi 3 temena iz camVs
+       - ako je neko z < 0.1, preskoči   ← korak 2
+       - izračunaj prosečnu dubinu        ← korak 3
+       - dodaj u listu: tačke na ekranu, dubina, boja   ← korak 4
+  5. sortiraj listu po dubini         ← korak 5
+  6. za svaki element liste: fillTriangle(...)   ← korak 6
+  7. ctx.putImageData(img, 0, 0)
+  8. setTimeout(frame, ...)
+
+
+  Korak 5: Z-bafer
+
+  Korak 6: Odbacivanje zadnjih strana + senčenje
+
+Korak 7: Odsecanje bliskom ravni
+
+
+Korak 8: Teksture
+
+9 webgl
+
+
+
+Korak 5: Z-bafer
+
+Napravi Float32Array dužine širina × visina za dubine.
+U clear() postavi sve dubine na Infinity.
+Tačkama u listi dodaj z iz prostora kamere.
+U fillTriangle podeli w0, w1 i w2 sa surface (to su težine za a, b i c).
+Dubina piksela = težina_a · a.z + težina_b · b.z + težina_c · c.z.
+Oboji piksel samo ako je njegova dubina manja od one u z-baferu, i tada upiši novu dubinu.
+Ukloni sortiranje.
+
+
+
+
+Korak 6: Odbacivanje zadnjih strana + senčenje
+
+Za svaki trougao izračunaj normalu u prostoru kamere: vektorski proizvod (b − a) × (c − a), pa je normalizuj (podeli sa dužinom).
+Odbacivanje: ako normala gleda od kamere (skalarni proizvod normale i pravca od kamere ka trouglu je pozitivan), preskoči trougao. Ako nestane prednja strana umesto zadnje, obrni znak.
+Definiši pravac svetla (jedinični vektor).
+Osvetljenost = skalarni proizvod normale i pravca svetla, ograničen na najmanje 0, uz malo ambijentalnog svetla (npr. 0.1) da senke ne budu potpuno crne.
+Boja = osnovna boja (npr. svetlosiva umesto nasumičnih) × osvetljenost.
+
+Korak 7: Odsecanje bliskom ravni
+
+Umesto da preskočiš trougao kad je neko teme iza kamere, izračunaj gde njegove ivice seku ravan z = 0.1 (linearna interpolacija između dva temena).
+Ako je jedno teme ispred ravni: dobijaš jedan manji trougao.
+Ako su dva temena ispred: dobijaš četvorougao, koji podeliš na dva trougla.
+Ako su sva tri iza: preskoči trougao.
+Proveri: kad uđeš u kravu ili prođeš kroz nju, ne sme biti nestajanja ni divljih trouglova preko ekrana.
+
+Korak 8: Teksture
+
+Proširi mapobj da čita vt linije (koordinate teksture u, v) i indekse iz f 1/2/3 zapisa.
+Učitaj sliku teksture i pročitaj njene piksele (preko nevidljivog canvasa i getImageData).
+U fillTriangle za svaki piksel izmešaj u i v težinama, ali perspektivno ispravno: mešaš u/z, v/z i 1/z, pa na kraju podeliš.
+Boja piksela = piksel teksture na (u · širina teksture, v · visina teksture).
+Za test koristi model koji ima teksturu (npr. kocka sa šahovskom šarom). Krava je možda nema.
+
+Korak 9: Prelazak na WebGL
+
+Postavi WebGL kontekst i napiši najjednostavniji vertex i fragment šejder.
+Pošalji temena i indekse krave u bafere na GPU-u.
+Napravi matrice pogleda i projekcije (4×4, iz knjige) i pošalji ih šejderu.
+Uključi z-test i odbacivanje zadnjih strana (gl.enable): GPU radi korake 5 i 6 umesto tebe.
+Prebaci senčenje i teksture u fragment šejder.
+
+Usput (bilo kada): matrica perspektivne projekcije, lookAt i pretvaranje wTc u 4×4 matricu. To ti treba najkasnije za korak 9.
+
+
+
+
+Korak 7
+
+
+je odsecanje bliskom ravni (near-plane clipping). Do sada si ceo trougao bacao čim je jedno teme bilo iza kamere. Sada ćeš ga seći: zadržavaš deo ispred kamere, a odbacuješ samo deo iza nje.
+
+Ideja
+
+U prostoru kamere zamisli ravan z = 0.1 (bliska ravan). Sve ispred nje je vidljivo, sve iza nje ne. Za svaki trougao prvo prebrojiš koliko je temena ispred ravni (z ≥ 0.1):
+
+3 temena ispred: trougao je ceo vidljiv, ostaje kakav jeste.
+0 temena ispred: ceo je iza kamere, preskačeš ga.
+1 teme ispred: ravan odseče dva temena. Ostaje jedan manji trougao: to teme i dve nove tačke na mestima gde njegove dve ivice seku ravan.
+2 temena ispred: ravan odseče jedan ugao. Ostaje četvorougao: dva temena ispred i dve nove tačke preseka. Četvorougao podeliš na dva trougla.
+Presek ivice sa ravni
+
+Za ivicu od tačke P (ispred) do tačke Q (iza) tražiš tačku na toj ivici gde je z tačno 0.1:
+
+t = (0.1 − P.z) / (Q.z − P.z). Ovo je broj između 0 i 1 koji kaže koliki deo puta od P do Q treba preći.
+Nova tačka = P + t · (Q − P), za x, y i z posebno. Njen z će biti tačno 0.1.
+
+To je ista linearna interpolacija kao kod težina, samo duž jedne ivice.
+
+Redosled temena
+
+Nove trouglove sastavljaj istim redosledom kojim je išao originalni (a → b → c). Ako ih okreneš, z-bafer će i dalje raditi, ali bi odbacivanje i normala, ako ih računaš posle odsecanja, gledali na pogrešnu stranu.
+
+Gde ide u kod
+
+U frame-u, u petlji po trouglovima, umesto linije koja preskače trougao kad je neko z < 0.1:
+
+Normalu, odbacivanje i svetlinu izračunaj iz originalnog trougla, kao sada. Odsečeni delovi leže u istoj ravni, pa imaju istu normalu i istu svetlinu. Ovo radi i kad je deo trougla iza kamere, jer se ništa ne deli sa z.
+Zatim iseci trougao. Dobijaš 0, 1 ili 2 trougla u prostoru kamere.
+Svaki dobijeni trougao projektuj i dodaj u listu, sa istom svetlinom i bojom.
+
+Najpreglednije je da odsecanje napišeš kao posebnu funkciju koja prima tri tačke, a vraća niz trouglova (prazan, sa jednim ili sa dva elementa). Onda u frame-u samo prođeš kroz taj niz i za svaki trougao uradiš push.
+
+Ako koristiš boje po temenima (ca, cb, cc), novim tačkama boju računaš istim t: boja P plus t puta (boja Q minus boja P).
+
+Test
+
+Uđi polako u kravu. Ranije su trouglovi najbliži kameri nestajali u celosti. Sada treba da vidiš kravu čisto „presečenu“ na ravni ispred kamere, bez rupa na ivicama.
