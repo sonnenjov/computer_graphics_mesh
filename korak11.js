@@ -1,0 +1,844 @@
+const FOREGROUND = "#50FF50"
+const BACKGROUND = "#101010"
+ const NEAR = 0.1;
+
+
+
+
+
+
+
+
+console.log(grafika);
+grafika.width = window.innerWidth /2; 
+grafika.height = window.innerHeight /2;
+const ctx =  grafika.getContext("2d");
+const img = ctx.createImageData(grafika.width, grafika.height);
+console.log(img.width)
+
+const zBuff = new Float32Array(img.width*img.height);
+
+
+
+
+
+
+
+function setPixel(x,y,r,g,b){
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || x>= img.width || y < 0 || y >= img.height) {
+        return;
+    }
+    const i = (y * img.width + x) * 4;
+    img.data[i]   = r;
+    img.data[i+1] = g;
+    img.data[i+2] = b;
+    img.data[i+3] = 255;
+}
+
+
+
+
+
+function drawLineH(p0,p1) {
+     // BRESENHAM ALGORITAM
+    p0 = { x: Math.round(p0.x), y: Math.round(p0.y) };
+    p1 = { x: Math.round(p1.x), y: Math.round(p1.y) };
+    if (p0.x > p1.x) {
+        [p0.x,p1.x] = [p1.x, p0.x];
+        [p0.y,p1.y] = [p1.y,p0.y];
+    }
+
+    let dx = p1.x - p0.x;
+    let dy = p1.y - p0.y;
+    let dir  = (dy<0) ? -1 : 1
+    dy *= dir;
+    if (dx != 0) {
+        //const m = dy/dx;
+        let y = p0.y;
+            //const initiaVlP  = 2*dy - dx;
+        let p = 2*dy -dx;
+        for (let i =0;i<=dx;++i) {
+            setPixel(p0.x+i,y,80,255,80);
+//
+            //const py = m*(i+1) + y0;
+            //const d0 = py - y;
+            //const d1 = (y+1) - py;
+            //const p     = 2*dy*i +2*dy + 2*y0*dx - 2*y*dx -dx;
+            //const nextP = 2*dy*(i+1) - 2*dx*(yNext)
+            //const pStep = 2*dy*(i+1 - i) - 2*dx*(yNext -y)
+            //const pIncreased =  p + 2*dy - 2*dx;
+            //const pUnchanged =  p + 2*dy 
+//
+//
+            if (p >= 0) {
+                y+=dir;
+                p = p- 2*dx;
+            }
+            p = p+ 2*dy;
+            
+        }
+    }
+
+}
+
+
+
+
+
+
+
+function drawLineV(p0,p1) {
+ // BRESENHAM ALGORITAM
+   
+    p0 = { x: Math.round(p0.x), y: Math.round(p0.y) };
+    p1 = { x: Math.round(p1.x), y: Math.round(p1.y) };
+
+    if (p0.y > p1.y) {
+        [p0.x,p1.x] = [p1.x, p0.x];
+        [p0.y,p1.y] = [p1.y,p0.y];
+    }
+
+    let dx = p1.x - p0.x;
+    let dy = p1.y - p0.y;
+    let dir  = (dx<0) ? -1 : 1
+    dx *= dir;
+    if (dy != 0) {
+        //const m = dy/dx;
+        let x = p0.x;
+            //const initiaVlP  = 2*dy - dx;
+        let p = 2*dx -dy;
+        for (let i =0;i<=dy;++i) {
+            setPixel(x,p0.y+i,80,255,80);
+//
+            //const py = m*(i+1) + y0;
+            //const d0 = py - y;
+            //const d1 = (y+1) - py;
+            //const p     = 2*dy*i +2*dy + 2*y0*dx - 2*y*dx -dx;
+            //const nextP = 2*dy*(i+1) - 2*dx*(yNext)
+            //const pStep = 2*dy*(i+1 - i) - 2*dx*(yNext -y)
+            //const pIncreased =  p + 2*dy - 2*dx;
+            //const pUnchanged =  p + 2*dy 
+//
+//
+            if (p >= 0) {
+                x+=dir;
+                p = p- 2*dy;
+            }
+            p = p+ 2*dx;
+            
+        }
+    }
+
+}
+
+
+
+
+
+
+
+
+
+
+function drawLine(p0,p1) {
+
+
+
+
+    //// DDA ALGORITAM
+    ////const dx = p1.x-p0.x;
+    ////const dy = p1.y-p0.y;
+    ////const step = Math.max(Math.abs(dx), Math.abs(dy))    
+    ////if (step != 0) {
+        ////const stepX = dx/step;
+        ////const stepY = dy/step;
+        ////for (let i=0;i<=step;++i) {
+            ////setPixel(Math.round(p0.x+i*stepX), Math.round(p0.y+i * stepY),80,255,80);
+        ////}
+    ////}
+    //        //
+
+
+
+    if (Math.abs(p1.x - p0.x) > Math.abs(p1.y - p0.y)) {
+        drawLineH(p0,p1);
+    } else {
+        drawLineV(p0,p1);
+    }
+}
+
+function point({ x , y }) {
+    const s = 10;
+    ctx.fillStyle = FOREGROUND;
+    ctx.fillRect(x - s/2,y - s/2,s,s);
+}
+
+
+
+function screen(p) {
+   return {
+       x: (p.x+1)/2*grafika.width ,
+       y: (1- (p.y+1)/2)*grafika.height,
+   }
+
+}
+const FOV = Math.PI / 3;
+const f = 1/Math.tan(FOV/2);
+
+function project({x,y,z}) {
+    return {
+        x: x * f /z,
+        y: y * f/z
+
+    }
+}
+
+
+
+
+
+function rotate_xz({x,y,z}, angle) {
+    let c  = Math.cos(angle);
+    let s  = Math.sin(angle);
+    return {
+                x: x*c- z*s,
+                y,
+                z: x*s + z*c,
+    }
+}
+
+
+function rotate_yz({x,y,z}, angle) {
+    let c  = Math.cos(angle);
+    let s  = Math.sin(angle);
+    return {
+                x: x,
+                y: y*c - z*s,
+                z: y*s + z*c,
+    }
+}
+
+
+function rotate_xy({x,y,z}, angle) {
+    let c  = Math.cos(angle);
+    let s  = Math.sin(angle);
+    return {
+                x: x*c - y*s,
+                y: x*s + y*c,
+                z: z,
+    }
+}
+
+
+
+const cam = {x:0,y:0,z:-19.5,yaw:0,pitch:0};
+
+
+
+function wTc(p) {
+    let x = p.x -cam.x;
+    let y = p.y -cam.y;
+    let z = p.z -cam.z;
+    let c = Math.cos(-cam.yaw);
+    let s = Math.sin(-cam.yaw);
+    [x,z] = [x*c+z*s, -x*s+z*c];
+    
+    c = Math.cos(-cam.pitch); s = Math.sin(-cam.pitch);
+    [y, z] = [y * c - z * s, y * s + z * c];
+       return { x, y, z };
+
+}
+
+
+const {vs,fs,vts,fts} = mapobj(MODEL)
+console.log("vs:",vs)
+console.log("fs:",fs)
+const colors = [];
+const rand = () => Math.floor(Math.random()*256);
+for (let f of fs) {
+    colors.push([rand(),rand(),rand()])
+}
+
+console.log(colors);
+
+let minX = Infinity, minY = Infinity, minZ =  Infinity; 
+let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity; 
+
+for (let v of vs) {
+    minX = Math.min(v.x,minX);
+    minY = Math.min(v.y,minY);
+    minZ = Math.min(v.z,minZ);
+    maxX = Math.max(v.x,maxX);
+    maxY = Math.max(v.y,maxY);
+    maxZ = Math.max(v.z,maxZ);
+}
+let cX = (minX+maxX) / 2;
+let cY = (minY+maxY) / 2;
+let cZ = (minZ+maxZ) / 2;
+
+
+
+
+
+const svetlost_model = {
+    pozicija: {
+        x:0,
+        y:0,
+        z:0
+    },
+    brzina: Math.PI / 4,
+    pauza: false,
+    ugao_orbite: 0,
+    polupr_R: 1.5*(Math.max((maxX - minX),(maxY - minY),(maxZ - minZ))),
+    visina_H: (maxY - minY) / 2,
+}
+
+console.log(svetlost_model);
+
+
+const FPS = 60;
+let dz = 1;
+let angle = 0
+
+function line(p1,p2) {
+    ctx.lineWidth =2;
+    ctx.strokeStyle = FOREGROUND;
+    ctx.beginPath();
+    ctx.moveTo(p1.x,p1.y);
+    ctx.lineTo(p2.x,p2.y);
+    ctx.stroke();
+
+}
+
+function translate_z({x,y,z},dz) {
+    return {x,y,z: z+dz}
+
+}
+
+function translate_y({x,y,z},dz) {
+    return {x,y:y+dz,z}
+
+}
+
+function translate_x({x,y,z},dz) {
+    return {x:x+dz,y,z}
+
+}
+
+const keys = new Set();
+window.addEventListener("keydown", e => keys.add(e.key.toLowerCase()))
+window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()))
+window.addEventListener("keydown", e=> {
+    if (e.key.toLowerCase() === 'l'  && !e.repeat ) {
+        svetlost_model.pauza = !svetlost_model.pauza;
+        console.log(svetlost_model.pauza);
+    }
+})
+function getRandomColor() {
+  var letters = '0123456789ABCDEF';
+  var color = '#';
+  for (var i = 0; i < 6; i++) {
+    color += letters[Math.floor(Math.random() * 16)];
+  }
+  return color;
+}
+
+function fillTriangle({a,b,c,}) {
+    let maxX = Math.ceil(Math.max(a.x,b.x,c.x))
+    let minX = Math.floor(Math.min(a.x,b.x,c.x))
+    let maxY = Math.ceil(Math.max(a.y,b.y,c.y))
+    let minY = Math.floor(Math.min(a.y,b.y,c.y))
+    if (minX < 0) minX = 0;
+    if (maxX > img.width -1) maxX = img.width -1;
+    if (minY < 0) minY = 0;
+    if (maxY > img.height -1) maxY = img.height -1;
+    const surface = (b.x -a.x) * (c.y-a.y) - (b.y - a.y ) * (c.x -a.x);
+    if (surface == 0) {
+        return;
+    }
+
+    const iza = 1/a.z
+    const uza = a.u/a.z
+    const vza = a.v/a.z
+
+    const izb = 1/b.z
+    const uzb = b.u/b.z
+    const vzb = b.v/b.z
+
+    const izc = 1/c.z
+    const uzc = c.u/c.z
+    const vzc = c.v/c.z
+    
+
+    for(let y=minY;y<= maxY;y++) {
+        for(let x=minX;x<= maxX;x++) {
+            let piks = {x: x+0.5, y: y+0.5}
+      
+            const w1 = (a.x -c.x) * (piks.y-c.y) - (a.y - c.y ) * (piks.x -c.x);
+            const w0 = (c.x -b.x) * (piks.y-b.y) - (c.y - b.y ) * (piks.x -b.x);
+            const w2 = (b.x -a.x) * (piks.y-a.y) - (b.y - a.y ) * (piks.x -a.x);
+             if (w0 >=0 && w1 >= 0 && w2 >= 0 || w0 <= 0 && w1 <= 0 && w2 <= 0 ) {
+             
+
+            let tezina_a = w0/surface;
+            let tezina_b = w1/surface;
+            let tezina_c = w2/surface;
+            
+
+            let dubina_piksela = tezina_a * a.z + tezina_b * b.z + tezina_c * c.z;
+            const zi = y * img.width + x;
+            if(dubina_piksela < zBuff[zi]) {  
+            zBuff[zi] = dubina_piksela;
+            const iz = tezina_a * iza + tezina_b * izb + tezina_c * izc;
+            const uz = tezina_a * uza + tezina_b * uzb + tezina_c * uzc;
+            const vz = tezina_a * vza + tezina_b * vzb + tezina_c * vzc;
+
+            const u = uz / iz;
+            const v = vz / iz;
+
+            const boja = tekstura(u,v);
+            const odsjaj = tezina_a * a.sp + tezina_b * b.sp + tezina_c * c.sp
+            const svetlina = tezina_a * a.s + tezina_b * b.s + tezina_c * c.s;
+            setPixel(x,y,boja[0] *svetlina +255*odsjaj , boja[1] * svetlina +255*odsjaj, boja[2] * svetlina+255*odsjaj);
+            }
+            }
+        }
+    }
+
+}
+
+
+function clear() {
+    for (let i = 0; i < img.data.length; i += 4) {
+        img.data[i]     = 16;   // R
+        img.data[i + 1] = 16;   // G
+        img.data[i + 2] = 16;   // B
+        img.data[i + 3] = 255;  // A
+        
+    }
+    zBuff.fill(Infinity);
+
+}
+function oduzimanjevektora(v1,v2) {
+    return {
+        x: v2.x - v1.x,
+        y: v2.y - v1.y,
+        z:v2.z - v1.z
+    }
+}
+
+
+function sabiranjevektora(v1,v2) {
+    return {
+        x: v2.x + v1.x,
+        y: v2.y + v1.y,
+        z:v2.z + v1.z
+    }
+}
+
+
+
+function vektorski(v1,v2) {
+    return {
+        x: v1.y*v2.z - v1.z *v2.y,
+        y: v1.z*v2.x - v1.x *v2.z,
+        z: v1.x*v2.y - v1.y *v2.x,
+    }
+}
+
+
+function skalarni(v1,v2) {
+    return v1.x*v2.x + v1.y*v2.y + v1.z*v2.z;
+}
+
+function duzina(v1)
+{
+    let sqrrt = Math.sqrt(Math.pow(v1.x,2)+Math.pow(v1.y,2)+Math.pow(v1.z,2))
+    return sqrrt;
+}
+
+function normalizacija(v,duzina) {
+    if (duzina == 0) {
+        return;
+    }
+    return {
+        x: v.x/duzina,
+        y: v.y/duzina,
+        z: v.z/duzina
+
+    }
+}
+
+
+function presek(p,q) {
+    const t = (NEAR - p.z) / (q.z -p.z)
+    return {
+        x: p.x + t * (q.x-p.x),
+        y: p.y + t * (q.y-p.y),
+        z: p.z + t * (q.z-p.z),
+        u: p.u + t * (q.u-p.u),
+        v: p.v + t * (q.v-p.v),
+        s: p.s  + t * (q.s-p.s),
+        sp: p.sp + t * (q.sp-p.sp),
+        wx: p.wx + t * (q.wx-p.wx),
+        wy: p.wy + t * (q.wy-p.wy),
+        wz: p.wz + t * (q.wz-p.wz),
+        nx: p.nx + t * (q.nx-p.nx),
+        ny: p.ny + t * (q.ny-p.ny),
+        nz: p.nz + t * (q.nz-p.nz),
+        
+    }
+}
+
+
+
+function tekstura(u,v) {
+    let x = Math.floor(u * tex.width);
+    let y = Math.floor((1-v) * tex.height);
+    x = Math.max(0,Math.min(tex.width -1,x));
+    y = Math.max(0,Math.min(tex.height -1,y));
+    const i = (y * tex.width +x)* 4;
+    return [tex.data[i], tex.data[i+1], tex.data[i+2]]
+}   
+
+
+
+function pripremaTrouglova(vs,fs) {
+    let centri = [];
+    let normale = [];
+    let normaleTemena = []
+    for (const v of vs)  {
+        normaleTemena.push({x:0,y:0,z:0});
+    }
+    console.log(normaleTemena.length)
+
+    for(let t= 0; t< fs.length; t++) {
+        let a = vs[fs[t][0]];
+        let b = vs[fs[t][1]];
+        let c = vs[fs[t][2]];
+        const centar = {
+            x: (a.x + b.x + c.x) / 3,
+            y: (a.y + b.y + c.y) / 3,
+            z: (a.z + b.z + c.z) / 3,
+        }; 
+        const str_jedan = oduzimanjevektora(a,b)
+        const str_dva = oduzimanjevektora(a,c)
+        const normala = vektorski(str_jedan, str_dva);
+        
+
+        normaleTemena[fs[t][0]].x += normala.x;
+        normaleTemena[fs[t][0]].y += normala.y;
+        normaleTemena[fs[t][0]].z += normala.z;
+            
+         normaleTemena[fs[t][1]].x += normala.x;
+        normaleTemena[fs[t][1]].y += normala.y;
+        normaleTemena[fs[t][1]].z += normala.z;
+
+        normaleTemena[fs[t][2]].x += normala.x;
+        normaleTemena[fs[t][2]].y += normala.y;
+        normaleTemena[fs[t][2]].z += normala.z;
+
+
+        const duz = duzina(normala);
+        const jed_norm = normalizacija(normala, duz);
+
+        
+        centri.push(centar);
+        normale.push(jed_norm);
+    }
+
+    for(let i =0;i<normaleTemena.length;i++) {
+            let d = duzina(normaleTemena[i]);
+        if(d === 0) {
+            normaleTemena[i] = {x:0,y:1,z:0};
+
+        } else {
+          normaleTemena[i] =   normalizacija(normaleTemena[i],d);
+        }
+    }
+    return {centri,normale,normaleTemena}
+}
+
+
+
+
+const trouglovi = pripremaTrouglova(vs,fs);
+console.log(Object.keys(trouglovi))
+
+console.log(trouglovi.centri.length);
+console.log(trouglovi.normale.length);
+
+
+const materijal = { 
+    kambijent: 0.1,
+    kdifuzno: 0.9,
+    kodsjaj:0.5,
+    sjajnost: 32,
+} 
+
+
+
+function izracunajSvetlinu(tacka, normala) {
+            const L = oduzimanjevektora(tacka, svetlost_model.pozicija);
+
+            const d = duzina(L);
+            const n = normalizacija(L,d);
+            const V = oduzimanjevektora(tacka, cam);
+            const vd = duzina(V) 
+            const v = normalizacija(V,vd);
+            const H = sabiranjevektora(v,n);
+            const hd = duzina(H);
+            const h = normalizacija(H,hd);
+            const difuse = Math.max(0,skalarni(normala,n));
+            let odsjaj = 0;
+            if(difuse > 0) {
+                odsjaj = Math.pow(Math.max(0,skalarni(normala,h)),materijal.sjajnost);
+            }
+            const slabljenje = 1/ (1+0*d+0*Math.pow(d,2))
+            
+    const dif = Math.min(1, materijal.kambijent+materijal.kdifuzno * slabljenje * difuse);
+    const spec = slabljenje * materijal.kodsjaj * odsjaj;
+    return {dif,spec};
+}
+
+
+
+
+
+function nacrtajSvetlo() {
+      const svetloCam = wTc(svetlost_model.pozicija);
+            if (svetloCam.z < NEAR) {
+                return;
+            }
+           const s = screen(project(svetloCam));
+            for (let dx =-3; dx<=3;dx++) {
+                for(let dy = -3;dy<=3;dy++)
+                {
+                    const px = Math.round(s.x+dx);
+                    const py = Math.round(s.y+dy);
+                    if(px < 0 || px >= img.width || py < 0 || py >= img.height) {
+                        continue;
+                    } 
+                    const ind = py * img.width + px;
+                    if(svetloCam.z < zBuff[ind]) {
+                        setPixel(px,py,255,230,80);
+                    } 
+                }
+            }    
+}
+
+
+
+
+
+let prethodno = performance.now();
+let svetlo = {x:0.7,y: 0.6,z: -0.7}
+function frame() {
+    const sada = performance.now();
+    const dt = Math.min((sada - prethodno) / 1000, 0.1);
+    prethodno = sada;
+
+    
+   
+ const speed = 5* dt;
+
+
+    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);   // forward
+    const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);  // right
+    if (keys.has("w")) { cam.x += fx * speed; cam.z += fz * speed; }
+    if (keys.has("s")) { cam.x -= fx * speed; cam.z -= fz * speed; }
+    if (keys.has("d")) { cam.x += rx * speed; cam.z += rz * speed; }
+    if (keys.has("a")) { cam.x -= rx * speed; cam.z -= rz * speed; }
+    if (keys.has("arrowup"))   { svetlost_model.visina_H += speed}
+    if (keys.has("arrowdown"))   { svetlost_model.visina_H -= speed }
+    if (keys.has("arrowleft"))   { svetlost_model.polupr_R += speed }
+    if (keys.has("arrowright"))   { svetlost_model.polupr_R -= speed }
+    
+if (keys.has("control")) { cam.y -= speed; }
+if (keys.has("shift")) { cam.y += speed; }
+    
+  
+
+    
+
+    //svetlo
+
+    if (svetlost_model.pauza != true) {
+        svetlost_model.ugao_orbite+= svetlost_model.brzina * dt;
+    }
+    svetlost_model.pozicija.x = cX + (svetlost_model.polupr_R * Math.cos(svetlost_model.ugao_orbite));
+    svetlost_model.pozicija.z = cZ + (svetlost_model.polupr_R * Math.sin(svetlost_model.ugao_orbite));
+    svetlost_model.pozicija.y = cY + svetlost_model.visina_H;
+
+
+
+
+
+
+
+        clear();                           
+
+    
+        const camVs = vs.map((v) => wTc(v));
+        const svetline_svih_temena = vs.map((v,i) => {
+          return  izracunajSvetlinu(vs[i],trouglovi.normaleTemena[i])
+        })
+        const lista = []
+              for (let t=0;t< fs.length;t++) {
+            const face = fs[t];
+            const auv = vts[fts[t][0]];
+            const buv = vts[fts[t][1]];
+            const cuv = vts[fts[t][2]];
+
+
+            let a = { 
+                ...camVs[face[0]],
+                u: auv.u, 
+                v: auv.v, 
+                s: svetline_svih_temena[face[0]].dif,  
+                sp: svetline_svih_temena[face[0]].spec,
+                wx: vs[face[0]].x,
+                wy: vs[face[0]].y,
+                wz: vs[face[0]].z,
+                nx: trouglovi.normaleTemena[face[0]].x,
+                ny: trouglovi.normaleTemena[face[0]].y,
+                nz: trouglovi.normaleTemena[face[0]].z,
+            };
+
+
+
+
+
+            let b = { 
+                ...camVs[face[1]], 
+                u: buv.u, 
+                v: buv.v ,
+                s: svetline_svih_temena[face[1]].dif, 
+                sp: svetline_svih_temena[face[1]].spec,
+                 wx: vs[face[1]].x,
+                wy: vs[face[1]].y,
+                wz: vs[face[1]].z,
+                nx: trouglovi.normaleTemena[face[1]].x,
+                ny: trouglovi.normaleTemena[face[1]].y,
+                nz: trouglovi.normaleTemena[face[1]].z,
+                };
+                    
+
+
+                  let c = { 
+                      ...camVs[face[2]], 
+                      u: cuv.u, 
+                      v: cuv.v , 
+                      s: svetline_svih_temena[face[2]].dif, 
+                      sp: svetline_svih_temena[face[2]].spec,
+                     wx: vs[face[2]].x,
+                wy: vs[face[2]].y,
+                wz: vs[face[2]].z,
+                nx: trouglovi.normaleTemena[face[2]].x,
+                ny: trouglovi.normaleTemena[face[2]].y,
+                nz: trouglovi.normaleTemena[face[2]].z,
+
+                  };
+
+
+
+
+
+            const str_jedan = oduzimanjevektora(a,b)
+            const str_dva = oduzimanjevektora(a,c)
+            const normala = vektorski(str_jedan, str_dva);
+            const duz = duzina(normala);
+            const jed_norm = normalizacija(normala, duz);
+            const odbacivanje = skalarni(jed_norm,a);
+            if(odbacivanje > 0) {
+                continue;
+            }
+                       let delovi = [];
+            let poligon = [];
+
+            if (a.z < NEAR && b.z < NEAR && c.z < NEAR) {
+                continue;
+            } 
+            else if (a.z >= NEAR && b.z >= NEAR && c.z >= NEAR) {
+                delovi.push({a,b,c});
+            } else {
+                let arr = [a,b,c];
+                for (let i = 0; i< 3;i++) {
+                    let p = arr[i];
+                    let q = arr[(i+1) % 3];
+                    if (p.z >= NEAR) {
+                        poligon.push(p)
+                    }
+                    if ((p.z >= NEAR) !== (q.z >= NEAR)) {
+                        poligon.push(presek(p,q))
+                    }
+                }
+                    delovi.push({ a: poligon[0], b: poligon[1], c: poligon[2] 
+                    })
+                    if (poligon.length == 4) {
+                    delovi.push({ a: poligon[0], b: poligon[2], c: poligon[3] 
+                    })
+                    }
+            }
+
+                
+            // let svetlina_skalarni  = skalarni(jed_norm, svetlo);
+            // const svetlina = 0.1 +0.9 * Math.max(0,svetlina_skalarni);
+            
+                    for( let deo of delovi ) {
+                    lista.push({
+                          a: {
+                            ...deo.a,
+                            ...screen(project(deo.a)), 
+                            },
+         
+                            b: {
+                            ...deo.b,
+                            ...screen(project(deo.b)), 
+                            },
+         
+                            c: {
+                            ...deo.c,
+                            ...screen(project(deo.c)), 
+                            },
+         
+                   
+                    })
+                }
+        }
+        // lista.sort((p,q) => q.depth - p.depth);
+        for (const el of lista) {
+            fillTriangle(el);
+        }  
+         nacrtajSvetlo();
+            ctx.putImageData(img, 0, 0);
+            requestAnimationFrame(frame);
+
+}
+  let tex;
+
+const image = new Image();
+image.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = image.width;
+    c.height = image.height;
+    const cx = c.getContext("2d");
+    cx.drawImage(image,0,0);
+    tex = cx.getImageData(0,0,c.width,c.height);
+
+    requestAnimationFrame(frame)
+}
+    image.onerror = () => console.log("Slika nije učitana, proveri ime i putanju");
+    image.src = "Kangaroo_texture.png";
+
+
+
+grafika.addEventListener("click", () => grafika.requestPointerLock());
+document.addEventListener("mousemove", e => {
+    if (document.pointerLockElement !== grafika) return;
+    cam.yaw   += e.movementX * 0.0003;
+    cam.pitch += e.movementY * 0.0003;
+    cam.pitch = Math.max(-1.5, Math.min(1, cam.pitch));
+});

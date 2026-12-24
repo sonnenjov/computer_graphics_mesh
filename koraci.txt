@@ -1,0 +1,124 @@
+Pogledao sam poglavlja 11 i 12. Uklapaju se bolje nego što izgleda: krznu trebaju susedi ivica (poluivice, gl. 11), a dlaka je u stvari kriva (Bezjeova kriva, gl. 12). Evo spojenog plana.
+
+Predlog naslova trećeg rada: „Dodatne teme računarske grafike: Reprezentacija figura, Krive i površi, Napredno senčenje“
+
+Važno: do četvrtka imaš 3,5 dana, a ovo je 10 koraka. Zato su podeljeni na obavezne (★), jake (◆) i bonus (○). Ako stigneš samo do ★, rad i dalje pokriva sva tri poglavlja.
+
+Opšta pravila (važe za sve korake)
+Svaka opcija je let promenljiva na vrhu fajla i ima svoj taster.
+Zauzeti tasteri: W A S D, Shift, Ctrl, L G [ ] H J 2 K T P R B N.
+Novi tasteri iz ovog plana: O 9 0 U M Q 1 3 4 E Z X Y F 5 6 7 8 V I ; \ C , . / ' `.
+Taster Q uključuje prikaz vremena po fazama (senke, kengur, ljuske, dlake, teren). Te brojke mi trebaju za rad.
+★ Korak 17: meke senke (gl. 8, str. 137 i 140)
+
+Ostaje kao u prethodnom planu:
+
+Svetlo je disk čiji poluprečnik menjaš tasterima 9/0; poluprečnik 0 daje staru oštru senku.
+Stratifikovani uzorci: N = 4, 9, 16 ili 36 (taster U), sa rotacijom šablona po pikselu iz heša koordinata.
+vid = udeo nezaklonjenih zraka.
+Adaptivno uzorkovanje (taster M): najpre 4 zraka, a svih N samo u polusenci.
+Otisak na podu proširi za veličinu polusenke.
+Provera: sa poluprečnikom 0 slika je ista kao u koraku 15.
+★ Korak 18: poluivice i analiza mreže (gl. 11.3–11.4, str. 185–194)
+
+Ovo je temelj za korake 19, 20 i 22.
+
+Struktura poluivica iz fs (indeksi pozicija, ne fts, da šavovi teksture ne pocepaju mrežu). Za svaku poluivicu čuvaš: sledeca, suprotna, teme, trougao, sve u Int32Array. Suprotnu nalaziš preko mape sa ključem min(i,j)*BR_TEMENA + max(i,j).
+Provera mnogostrukosti (str. 187–190) prebroji:
+granične ivice (nemaju suprotnu),
+nemnogostruke ivice (više od dva trougla),
+temena čija okolina nije jedan „lepeza“ niz.
+Ovo je dobra tabela za rad.
+Statistika kvaliteta (str. 193–196):
+histogram valence temena (idealno 6),
+odnos najduže i najkraće stranice trougla (idealno 1),
+Ojlerova karakteristika V − E + F.
+Prikaz analize (taster 4): žičani model Brezenhamom, gde je boja temena po valenci, granične ivice su crvene, a dugački uski trouglovi žuti.
+Provera: obilazak oko svakog temena preko suprotna → sledeca mora se vratiti u početnu poluivicu (osim na granici).
+◆ Korak 19: operacije nad mrežom (gl. 11.5, str. 193–196)
+Lupova podela (taster 1: nivo 0/1/2):
+Podela trougla na 4 preko poluivica: 9438 → 37 752 → 151 008 trouglova.
+Nova temena ivica su 3/8·(krajevi) + 1/8·(naspramna temena); stara temena se pomeraju po valenci.
+UV koordinate se dele posebno, linearno (polovine), jer fts ima drugu topologiju.
+Posle podele ponovo izgradi normale i BVH. Bez Lupovog pomeranja to je čista „podela trougla“ iz knjige; uporedi obe.
+Sažimanje ivica sa kvadratnom greškom (Garland–Heckbert 1997), taster 3: ciklus 100 % / 50 % / 25 % / 10 % trouglova.
+Svako teme dobija matricu greške Q (zbir kvadrata rastojanja do ravni susednih trouglova).
+Ivice idu u binarni hip po ceni.
+Pre sažimanja proveri da se mreža ne „prevrne“: nijedna normala susednog trougla ne sme da promeni znak, a temena ivice smeju imati tačno dva zajednička suseda.
+Ovo je najteži deo celog plana. Ako ne stigneš, uradi samo varijantu „novo teme na sredini ivice“, koju knjiga i opisuje (str. 195).
+Primena (nivoi detalja): ljuske krzna (korak 22) crtaj na pojednostavljenoj mreži, a senke i klik mišem i dalje na punoj. Merenje vremena pre i posle ide u rad.
+★ Korak 20: tangente i neravnine (gl. 7.3, str. 118–121)
+
+Kao u prethodnom planu, uz jednu promenu: tangente se sabiraju po temenima kroz poluivice.
+
+Tangente iz Δu, Δv, uz Gram–Šmita i znak bitangente.
+Anizotropna mapa visina krzna.
+Neravnine: N' = normalize(N − k(hu·T + hv·B)). Taster E uključuje efekat, Z/X menjaju jačinu.
+Normale kao boje za proveru šavova (pod tasterom 4).
+★ Korak 21: Kajia-Kej model (gl. 8)
+Difuzno se računa preko sin(T, L), a odsjaj preko (sin(T, H))^p.
+Dva odsjaja sa pomerenom tangentom; pomeraj je modulisan šumom.
+Taster Y menja Blin-Fong i Kajia-Kej.
+★ Korak 22: krzno od ljuski i rubova (gl. 7, 8, 11)
+Linearni bafer boja (Float32Array × 3) i mešanje α·nova + (1 − α)·stara, pre gama kodiranja.
+Redosled: neprozirno, pa ljuske od unutrašnje ka spoljašnjoj, sa z-testom ali bez upisa u z-bafer.
+Ljuska i:
+položaj P + (i/S)·h·N, uz gravitaciju i vetar (taster V);
+S = 8/16/32 (tasteri 5/6), dužina h (tasteri 7/8);
+ćelijski šum gustine, α opada ka vrhu, unutrašnje ljuske su tamnije;
+vid iz mekih senki.
+Rubovi siluete (taster I): sada je to direktna upotreba poluivica. Ivica je na siluetI ako za dva trougla poluivice i njene suprotne N·V ima različit znak; takvu ivicu izdigni u četvorougao.
+Maska krzna iz teksture. Taster F isključuje celo krzno.
+◆ Korak 23: dlake kao Bezjeove krive (gl. 12.2 i 12.4, str. 201–206)
+
+Ovo su pojedinačne duže dlake preko ljuski, na repu, ušima i leđima.
+
+Koreni: slučajne tačke na trouglovima, verovatnoća srazmerna površini trougla. Baricentrične koordinate su (1 − √r1, √r1(1 − r2), √r1·r2). Pozicije ograniči maskom krzna. Broj dlaka menja taster ;, npr. 0 / 5 000 / 20 000.
+Kubna Bezjeova kriva po dlaci:
+P0 = koren,
+P1 = P0 + (h/3)·N,
+P2 i P3 savijeni gravitacijom i ka tangenti T (dlaka „leže“ niz telo),
+mali slučajni pomeraj, da dlake nisu iste.
+Crtanje na dva načina (str. 206), taster \ menja način:
+iterativno: konstantan korak po t, uz Hornerovu šemu;
+rekurzivno: algoritam de Kasteljau deli krivu dok kontrolni poligon nije „ravan“ na ekranu (P1 i P2 su manje od ~0,5 piksela od tetive P0P3).
+Broji segmente u oba režima: adaptivni pristup troši manje segmenata za kratke i daleke dlake. To je tabela za rad.
+Segment dlake se crta kao linija sa z-testom, bez upisa u z-bafer. α i debljina opadaju ka vrhu. Senči se Kajia-Kejom, gde je tangenta izvod krive B'(t) = 3[(1−t)²(P1−P0) + 2t(1−t)(P2−P1) + t²(P3−P2)].
+Provera: uključi prikaz kontrolnih tačaka (taster /) za nekoliko dlaka.
+★ Korak 24: splajnovi za kameru i svetlo (gl. 12.3, str. 203–206)
+Kontrolne tačke kamere: oko 8 tačaka oko kengura, na različitim visinama.
+Taster C menja: isključeno / Katmul-Rom / kubni B-splajn.
+Katmul-Rom: Hermitov segment sa tangentama τ(P_{i+1} − P_{i−1}). Tenziju τ menjaju tasteri , i .; knjiga uzima τ = 1/2. Prolazi kroz tačke i ima klasu C¹.
+B-splajn: uniformna bazna matrica (1/6)·[…]. Ne prolazi kroz tačke, ali ima klasu C².
+Pogled: kamera stalno gleda u centar modela. Yaw i pitch računaš iz pravca ka centru (atan2), pa tvoj wTc ostaje isti.
+Merenje za rad: u svakom frejmu zapiši ubrzanje |γ''(t)|. Na spojevima segmenata Katmul-Rom ima skok u drugom izvodu, a B-splajn nema. Knjiga tvrdi da je kretanje po Katmul-Rom krivoj „skokovito“ (str. 205), a ovaj grafik to pokazuje.
+Bonus: parametrizacija po dužini luka. Napravi tabelu t → s (dužina) i kreći se po s, da brzina bude konstantna.
+Svetlo: isto i za svetlo (putanja po B-splajnu umesto kruga), uz prikaz krive i kontrolnog poligona (taster /).
+★ Korak 25: Bezjeova površ umesto ravnog poda (gl. 12.5, str. 206–208)
+Teren: mreža 4×4 Bezjeova zakrpa (ili 2×2 zakrpe sa C¹ spojem), blago brdo oko kengura. Taster ' menja ravan pod i teren.
+Formula: γ(s, t) = G(t)·M·S(s), kao u knjizi. Normala je normalize(∂γ/∂s × ∂γ/∂t), analitički, a ne iz trouglova.
+Teselacija: N × N temena (npr. 16/32/64). Šahovsku teksturu preuzmi preko (s, t).
+Senke: projektivne senke više ne rade (pretpostavljaju ravan y = yPod). Ostavi ih uključene pod tasterom P da se vidi greška: to je dobra slika za rad. Zraci rade tačno, ali trouglove terena treba dodati u BVH (ili napraviti drugi BVH), jer i teren sada baca senku.
+Klik mišem: presek sa podom više nije analitički nego kroz BVH terena.
+○ Korak 26 (bonus): implicitne figure, „kapi vode“ (gl. 11.1, str. 183–185)
+
+Ovo je primer koji sama knjiga navodi.
+
+Funkcije rastojanja: 2–3 sfere koje lebde pored kengura, zadate funkcijom rastojanja f(p).
+Taster ` menja kombinaciju:
+unija min(f1, f2),
+presek max,
+razlika max(f1, −f2),
+meko spajanje (glatki minimum, polinomski, parametar k), gde se kapi „slivaju“.
+Crtanje praćenjem sfera: za piksele u projekciji njihovog kvadra marširaš duž zraka iz kamere za korak f(p) dok f ne postane < ε. Dubinu upisuješ u isti z-bafer, pa se kapi ispravno preklapaju sa kengurom.
+Osvetljenje: normala je gradijent f (centralne razlike), senčenje Blin-Fong. Zraci senke ka svetlu takođe maršira kroz f, pa kapi bacaju i primaju meke senke.
+Raspored
+pon (danas): korak 18 (poluivice), pa korak 17.
+uto: koraci 20, 21 i 22. Ljuske i mešanje su najduži deo.
+sre: koraci 24 i 25, pa korak 23 ako ostane vremena.
+sre uveče: merenja (tasteri Q), korak 19 i 26 samo ako stigneš.
+čet: pošalješ mi fajlove korak17–26.js, tabelu vremena, statistiku mreže iz koraka 18 i 2–3 pozicije kamere. Ja radim rad i prezentaciju.
+
+Ako ne stigneš sve, prvi otpadaju koraci 26 i 19 (sažimanje), pa 23. Za rad je najvažnije da postoje 18, 22, 24 i 25, jer oni pokrivaju poglavlja 11 i 12.
+
+Javi kad zapneš. Najverovatnija mesta za greške su pravljenje suprotnih poluivica, znak bitangente i redosled ljuski.

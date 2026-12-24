@@ -1,0 +1,1467 @@
+const FOREGROUND = "#50FF50"
+const BACKGROUND = "#101010"
+ const NEAR = 0.1;
+
+
+
+
+
+
+
+
+console.log(grafika);
+grafika.width = window.innerWidth /2; 
+grafika.height = window.innerHeight /2;
+const ctx =  grafika.getContext("2d");
+const img = ctx.createImageData(grafika.width, grafika.height);
+console.log(img.width)
+
+const zBuff = new Float32Array(img.width*img.height);
+// KORAK 14: koji materijal je upisan u piksel (0 kengur, 1 pod, 255 pozadina) i maska senke (stencil)
+const matBuff = new Uint8Array(img.width*img.height);
+const maskaSenke = new Uint8Array(img.width*img.height);
+
+
+
+
+
+
+
+function setPixel(x,y,r,g,b){
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || x>= img.width || y < 0 || y >= img.height) {
+        return;
+    }
+    const i = (y * img.width + x) * 4;
+    img.data[i]   = r;
+    img.data[i+1] = g;
+    img.data[i+2] = b;
+    img.data[i+3] = 255;
+}
+
+
+
+
+
+function drawLineH(p0,p1) {
+     // BRESENHAM ALGORITAM
+    p0 = { x: Math.round(p0.x), y: Math.round(p0.y) };
+    p1 = { x: Math.round(p1.x), y: Math.round(p1.y) };
+    if (p0.x > p1.x) {
+        [p0.x,p1.x] = [p1.x, p0.x];
+        [p0.y,p1.y] = [p1.y,p0.y];
+    }
+
+    let dx = p1.x - p0.x;
+    let dy = p1.y - p0.y;
+    let dir  = (dy<0) ? -1 : 1
+    dy *= dir;
+    if (dx != 0) {
+        //const m = dy/dx;
+        let y = p0.y;
+            //const initiaVlP  = 2*dy - dx;
+        let p = 2*dy -dx;
+        for (let i =0;i<=dx;++i) {
+            setPixel(p0.x+i,y,80,255,80);
+//
+            //const py = m*(i+1) + y0;
+            //const d0 = py - y;
+            //const d1 = (y+1) - py;
+            //const p     = 2*dy*i +2*dy + 2*y0*dx - 2*y*dx -dx;
+            //const nextP = 2*dy*(i+1) - 2*dx*(yNext)
+            //const pStep = 2*dy*(i+1 - i) - 2*dx*(yNext -y)
+            //const pIncreased =  p + 2*dy - 2*dx;
+            //const pUnchanged =  p + 2*dy 
+//
+//
+            if (p >= 0) {
+                y+=dir;
+                p = p- 2*dx;
+            }
+            p = p+ 2*dy;
+            
+        }
+    }
+
+}
+
+
+
+
+
+
+
+function drawLineV(p0,p1) {
+ // BRESENHAM ALGORITAM
+   
+    p0 = { x: Math.round(p0.x), y: Math.round(p0.y) };
+    p1 = { x: Math.round(p1.x), y: Math.round(p1.y) };
+
+    if (p0.y > p1.y) {
+        [p0.x,p1.x] = [p1.x, p0.x];
+        [p0.y,p1.y] = [p1.y,p0.y];
+    }
+
+    let dx = p1.x - p0.x;
+    let dy = p1.y - p0.y;
+    let dir  = (dx<0) ? -1 : 1
+    dx *= dir;
+    if (dy != 0) {
+        //const m = dy/dx;
+        let x = p0.x;
+            //const initiaVlP  = 2*dy - dx;
+        let p = 2*dx -dy;
+        for (let i =0;i<=dy;++i) {
+            setPixel(x,p0.y+i,80,255,80);
+//
+            //const py = m*(i+1) + y0;
+            //const d0 = py - y;
+            //const d1 = (y+1) - py;
+            //const p     = 2*dy*i +2*dy + 2*y0*dx - 2*y*dx -dx;
+            //const nextP = 2*dy*(i+1) - 2*dx*(yNext)
+            //const pStep = 2*dy*(i+1 - i) - 2*dx*(yNext -y)
+            //const pIncreased =  p + 2*dy - 2*dx;
+            //const pUnchanged =  p + 2*dy 
+//
+//
+            if (p >= 0) {
+                x+=dir;
+                p = p- 2*dy;
+            }
+            p = p+ 2*dx;
+            
+        }
+    }
+
+}
+
+
+
+
+
+
+
+
+
+
+function drawLine(p0,p1) {
+
+
+
+
+    //// DDA ALGORITAM
+    ////const dx = p1.x-p0.x;
+    ////const dy = p1.y-p0.y;
+    ////const step = Math.max(Math.abs(dx), Math.abs(dy))    
+    ////if (step != 0) {
+        ////const stepX = dx/step;
+        ////const stepY = dy/step;
+        ////for (let i=0;i<=step;++i) {
+            ////setPixel(Math.round(p0.x+i*stepX), Math.round(p0.y+i * stepY),80,255,80);
+        ////}
+    ////}
+    //        //
+
+
+
+    if (Math.abs(p1.x - p0.x) > Math.abs(p1.y - p0.y)) {
+        drawLineH(p0,p1);
+    } else {
+        drawLineV(p0,p1);
+    }
+}
+
+function point({ x , y }) {
+    const s = 10;
+    ctx.fillStyle = FOREGROUND;
+    ctx.fillRect(x - s/2,y - s/2,s,s);
+}
+
+
+
+function screen(p) {
+   return {
+       x: (p.x+1)/2*grafika.width ,
+       y: (1- (p.y+1)/2)*grafika.height,
+   }
+
+}
+const FOV = Math.PI / 3;
+const f = 1/Math.tan(FOV/2);
+
+function project({x,y,z}) {
+    return {
+        x: x * f /z,
+        y: y * f/z
+
+    }
+}
+
+
+
+
+
+function rotate_xz({x,y,z}, angle) {
+    let c  = Math.cos(angle);
+    let s  = Math.sin(angle);
+    return {
+                x: x*c- z*s,
+                y,
+                z: x*s + z*c,
+    }
+}
+
+
+function rotate_yz({x,y,z}, angle) {
+    let c  = Math.cos(angle);
+    let s  = Math.sin(angle);
+    return {
+                x: x,
+                y: y*c - z*s,
+                z: y*s + z*c,
+    }
+}
+
+
+function rotate_xy({x,y,z}, angle) {
+    let c  = Math.cos(angle);
+    let s  = Math.sin(angle);
+    return {
+                x: x*c - y*s,
+                y: x*s + y*c,
+                z: z,
+    }
+}
+
+
+
+const cam = {x:0,y:6,z:-19.5,yaw:0,pitch:0.3};   // KORAK 14: kamera malo iznad poda, gleda nadole
+
+
+
+function wTc(p) {
+    let x = p.x -cam.x;
+    let y = p.y -cam.y;
+    let z = p.z -cam.z;
+    let c = Math.cos(-cam.yaw);
+    let s = Math.sin(-cam.yaw);
+    [x,z] = [x*c+z*s, -x*s+z*c];
+    
+    c = Math.cos(-cam.pitch); s = Math.sin(-cam.pitch);
+    [y, z] = [y * c - z * s, y * s + z * c];
+       return { x, y, z };
+
+}
+
+
+const {vs,fs,vts,fts} = mapobj(MODEL)
+console.log("vs:",vs)
+console.log("fs:",fs)
+const colors = [];
+const rand = () => Math.floor(Math.random()*256);
+for (let f of fs) {
+    colors.push([rand(),rand(),rand()])
+}
+
+console.log(colors);
+
+let minX = Infinity, minY = Infinity, minZ =  Infinity; 
+let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity; 
+
+for (let v of vs) {
+    minX = Math.min(v.x,minX);
+    minY = Math.min(v.y,minY);
+    minZ = Math.min(v.z,minZ);
+    maxX = Math.max(v.x,maxX);
+    maxY = Math.max(v.y,maxY);
+    maxZ = Math.max(v.z,maxZ);
+}
+let cX = (minX+maxX) / 2;
+let cY = (minY+maxY) / 2;
+let cZ = (minZ+maxZ) / 2;
+
+
+
+
+
+const svetlost_model = {
+    pozicija: {
+        x:0,
+        y:0,
+        z:0
+    },
+    brzina: Math.PI / 4,
+    pauza: false,
+    rucno: false,       // KORAK 16: svetlo postavljeno klikom (ne kruzi)
+    ugao_orbite: 0,
+    polupr_R: 1.5*(Math.max((maxX - minX),(maxY - minY),(maxZ - minZ))),
+    visina_H: (maxY - minY) * 1.3,   // KORAK 14: svetlo iznad modela, da senka padne na pod
+    // slabljenje min(1, 1 / (c1 + c2*d + c3*d^2))   (knjiga, str. 131)
+    c1: 1,
+    c2: 0,
+    c3: 0,
+    // KORAK 13: boja svetla (HSV -> RGB) i jacina
+    nijansa: 35,        // H u stepenima: 35 = toplo narandzasto
+    zasicenost: 0.35,   // S: 0 = belo svetlo
+    jacina: 1.0,
+    boja: { r: 1, g: 1, b: 1 },
+}
+
+// KORAK 13: drugo, nepokretno svetlo hladne boje (iza i iznad modela, "kontra" svetlo)
+const drugo_svetlo = {
+    pozicija: {
+        x: cX + 0.6 * svetlost_model.polupr_R,
+        y: cY + 2 * svetlost_model.visina_H,
+        z: cZ + 0.8 * svetlost_model.polupr_R,
+    },
+    boja: { r: 0.35, g: 0.5, b: 1.0 },
+    jacina: 0.7,
+    c1: 1, c2: 0, c3: 0,
+    ukljuceno: true,
+}
+
+// KORAK 13: HSV -> RGB (knjiga, gl. 9.4.3). h u stepenima, s i v od 0 do 1
+function hsvURgb(h, s, v) {
+    h = ((h % 360) + 360) % 360;
+    if (s === 0) return { r: v, g: v, b: v };
+    const sektor = Math.floor(h / 60);
+    const f = h / 60 - sektor;
+    const p = v * (1 - s);
+    const q = v * (1 - s * f);
+    const t = v * (1 - s * (1 - f));
+    switch (sektor) {
+        case 0: return { r: v, g: t, b: p };
+        case 1: return { r: q, g: v, b: p };
+        case 2: return { r: p, g: v, b: t };
+        case 3: return { r: p, g: q, b: v };
+        case 4: return { r: t, g: p, b: v };
+        default: return { r: v, g: p, b: q };
+    }
+}
+
+// KORAK 13: gama korekcija (knjiga, gl. 9.5.2)
+const GAMA = 2.2;
+let gama = true;      // taster K
+let tonsko = true;    // taster T: c / (1 + c) umesto odsecanja
+// dekodiranje: 8-bitna sRGB vrednost -> linearna [0, 1]
+const dekod = new Float32Array(256);
+for (let i = 0; i < 256; i++) dekod[i] = Math.pow(i / 255, GAMA);
+// kodiranje: linearna [0, 1] -> 8-bitna; tabela od 4096 vrednosti umesto Math.pow po pikselu
+const KOD_N = 4096;
+const kod = new Uint8ClampedArray(KOD_N + 1);
+for (let i = 0; i <= KOD_N; i++) kod[i] = Math.round(255 * Math.pow(i / KOD_N, 1 / GAMA));
+function izlaz(c) {
+    if (tonsko) c = c / (1 + c);
+    if (c <= 0) return 0;
+    if (c >= 1) return 255;
+    return gama ? kod[(c * KOD_N) | 0] : c * 255;
+}
+
+console.log(svetlost_model);
+
+
+const FPS = 60;
+let dz = 1;
+let angle = 0
+
+function line(p1,p2) {
+    ctx.lineWidth =2;
+    ctx.strokeStyle = FOREGROUND;
+    ctx.beginPath();
+    ctx.moveTo(p1.x,p1.y);
+    ctx.lineTo(p2.x,p2.y);
+    ctx.stroke();
+
+}
+
+function translate_z({x,y,z},dz) {
+    return {x,y,z: z+dz}
+
+}
+
+function translate_y({x,y,z},dz) {
+    return {x,y:y+dz,z}
+
+}
+
+function translate_x({x,y,z},dz) {
+    return {x:x+dz,y,z}
+
+}
+
+const keys = new Set();
+window.addEventListener("keydown", e => keys.add(e.key.toLowerCase()))
+window.addEventListener("keyup", e => keys.delete(e.key.toLowerCase()))
+window.addEventListener("keydown", e=> {
+    if (e.key.toLowerCase() === 'l'  && !e.repeat ) {
+        // KORAK 16: ako je svetlo postavljeno klikom, L ga vraca na orbitu
+        if (svetlost_model.rucno) { svetlost_model.rucno = false; svetlost_model.pauza = false; oznacenTrougao = -1; return; }
+        svetlost_model.pauza = !svetlost_model.pauza;
+        console.log(svetlost_model.pauza);
+    }
+})
+
+// KORAK 12: prekidac Guro / Fong i sjajnost
+let fong = true;
+window.addEventListener("keydown", e => {
+    if (e.repeat) return;
+    const k = e.key.toLowerCase();
+    if (k === ']') { materijal.sjajnost = Math.min(512, materijal.sjajnost * 2); console.log("sjajnost", materijal.sjajnost); }
+    if (k === '[') { materijal.sjajnost = Math.max(1, materijal.sjajnost / 2); console.log("sjajnost", materijal.sjajnost); }
+    // KORAK 13
+    if (k === 'h') { svetlost_model.nijansa = (svetlost_model.nijansa + 30) % 360; console.log("nijansa", svetlost_model.nijansa); }
+    if (k === 'j') { svetlost_model.zasicenost = svetlost_model.zasicenost > 0 ? 0 : 0.35; }
+    if (k === '2') { drugo_svetlo.ukljuceno = !drugo_svetlo.ukljuceno; }
+    if (k === 'k') { gama = !gama; console.log("gama", gama); }
+    if (k === 't') { tonsko = !tonsko; console.log("tonsko preslikavanje", tonsko); }
+    if (k === 'p') { senke_proj = !senke_proj; console.log("projektivne senke", senke_proj); }
+    // KORAK 15
+    if (k === 'r') { senke_zraci = !senke_zraci; console.log("senke zracima", senke_zraci); }
+    if (k === 'b') { bvhDubina = (bvhDubina + 1) % 11; console.log("prikaz BVH, dubina", bvhDubina); }
+    if (k === 'n') { uporediBrzinu(); }
+})
+function getRandomColor() {
+  var letters = '0123456789ABCDEF';
+  var color = '#';
+  for (var i = 0; i < 6; i++) {
+    color += letters[Math.floor(Math.random() * 16)];
+  }
+  return color;
+}
+
+function fillTriangle({a,b,c,mat,id}) {
+    const oznacen = (id === oznacenTrougao);   // KORAK 16
+    trenutniMaterijal = (mat === 1) ? materijalPoda : materijal;
+    let maxX = Math.ceil(Math.max(a.x,b.x,c.x))
+    let minX = Math.floor(Math.min(a.x,b.x,c.x))
+    let maxY = Math.ceil(Math.max(a.y,b.y,c.y))
+    let minY = Math.floor(Math.min(a.y,b.y,c.y))
+    if (minX < 0) minX = 0;
+    if (maxX > img.width -1) maxX = img.width -1;
+    if (minY < 0) minY = 0;
+    if (maxY > img.height -1) maxY = img.height -1;
+    const surface = (b.x -a.x) * (c.y-a.y) - (b.y - a.y ) * (c.x -a.x);
+    if (surface == 0) {
+        return;
+    }
+
+    const iza = 1/a.z
+    const uza = a.u/a.z
+    const vza = a.v/a.z
+
+    const izb = 1/b.z
+    const uzb = b.u/b.z
+    const vzb = b.v/b.z
+
+    const izc = 1/c.z
+    const uzc = c.u/c.z
+    const vzc = c.v/c.z
+
+    // KORAK 12: svetska pozicija i normala podeljene sa z (perspektivno korektno, kao u i v)
+    const wxa = a.wx/a.z, wya = a.wy/a.z, wza = a.wz/a.z;
+    const nxa = a.nx/a.z, nya = a.ny/a.z, nza = a.nz/a.z;
+    const wxb = b.wx/b.z, wyb = b.wy/b.z, wzb = b.wz/b.z;
+    const nxb = b.nx/b.z, nyb = b.ny/b.z, nzb = b.nz/b.z;
+    const wxc = c.wx/c.z, wyc = c.wy/c.z, wzc = c.wz/c.z;
+    const nxc = c.nx/c.z, nyc = c.ny/c.z, nzc = c.nz/c.z;
+
+    for(let y=minY;y<= maxY;y++) {
+        for(let x=minX;x<= maxX;x++) {
+            const piks_x = x + 0.5, piks_y = y + 0.5;   // KORAK 14: brojevi umesto novog objekta za svaki piksel
+      
+            const w1 = (a.x -c.x) * (piks_y-c.y) - (a.y - c.y ) * (piks_x -c.x);
+            const w0 = (c.x -b.x) * (piks_y-b.y) - (c.y - b.y ) * (piks_x -b.x);
+            const w2 = (b.x -a.x) * (piks_y-a.y) - (b.y - a.y ) * (piks_x -a.x);
+             if (w0 >=0 && w1 >= 0 && w2 >= 0 || w0 <= 0 && w1 <= 0 && w2 <= 0 ) {
+             
+
+            let tezina_a = w0/surface;
+            let tezina_b = w1/surface;
+            let tezina_c = w2/surface;
+            
+
+            let dubina_piksela = tezina_a * a.z + tezina_b * b.z + tezina_c * c.z;
+            const zi = y * img.width + x;
+            if(dubina_piksela < zBuff[zi]) {  
+            zBuff[zi] = dubina_piksela;
+            matBuff[zi] = mat;
+            const iz = tezina_a * iza + tezina_b * izb + tezina_c * izc;
+            const uz = tezina_a * uza + tezina_b * uzb + tezina_c * uzc;
+            const vz = tezina_a * vza + tezina_b * vzb + tezina_c * vzc;
+
+            const u = uz / iz;
+            const v = vz / iz;
+
+            const boja = (mat === 1) ? teksturaPoda(u, v) : tekstura(u,v);
+            if (mat !== 1) {
+                // Fongovo sencenje (kengur): interpoliraj poziciju i normalu, pa racunaj svetlo u pikselu
+                const px = (tezina_a*wxa + tezina_b*wxb + tezina_c*wxc) / iz;
+                const py = (tezina_a*wya + tezina_b*wyb + tezina_c*wyc) / iz;
+                const pz = (tezina_a*wza + tezina_b*wzb + tezina_c*wzc) / iz;
+                const nx = (tezina_a*nxa + tezina_b*nxb + tezina_c*nxc) / iz;
+                const ny = (tezina_a*nya + tezina_b*nyb + tezina_c*nyc) / iz;
+                const nz = (tezina_a*nza + tezina_b*nzb + tezina_c*nzc) / iz;
+                // KORAK 15: vidljivost glavnog svetla (0 = senka), interpolirana iz temena
+                trenutnaVidljivost = (tezina_a*a.vid/a.z + tezina_b*b.vid/b.z + tezina_c*c.vid/c.z) / iz;
+                osvetliPiksel(px, py, pz, nx, ny, nz);
+            } else {
+                // KORAK 14: pod je ravan, pa je Guroovo sencenje dovoljno (i mnogo brze, jer pod pokriva pola ekrana)
+                rezultat.r = (tezina_a*a.lr/a.z + tezina_b*b.lr/b.z + tezina_c*c.lr/c.z) / iz;
+                rezultat.g = (tezina_a*a.lg/a.z + tezina_b*b.lg/b.z + tezina_c*c.lg/c.z) / iz;
+                rezultat.b = (tezina_a*a.lb/a.z + tezina_b*b.lb/b.z + tezina_c*c.lb/c.z) / iz;
+                rezultat.sr = rezultat.sg = rezultat.sb = 0;
+            }
+            // KORAK 13: boja = tekstura * (ambijent + difuzno) + odsjaj, posebno za svaki kanal
+            const r = boja[0] * rezultat.r + rezultat.sr;
+            const g = boja[1] * rezultat.g + rezultat.sg;
+            const bl = boja[2] * rezultat.b + rezultat.sb;
+            if (oznacen) { setPixel(x, y, 80, 255, 80); continue; }   // KORAK 16: pogodjeni trougao
+            setPixel(x, y, izlaz(r), izlaz(g), izlaz(bl));
+            }
+            }
+        }
+    }
+
+}
+
+
+function clear() {
+    for (let i = 0; i < img.data.length; i += 4) {
+        img.data[i]     = 16;   // R
+        img.data[i + 1] = 16;   // G
+        img.data[i + 2] = 16;   // B
+        img.data[i + 3] = 255;  // A
+        
+    }
+    zBuff.fill(Infinity);
+    matBuff.fill(255);
+
+}
+function oduzimanjevektora(v1,v2) {
+    return {
+        x: v2.x - v1.x,
+        y: v2.y - v1.y,
+        z:v2.z - v1.z
+    }
+}
+
+
+function sabiranjevektora(v1,v2) {
+    return {
+        x: v2.x + v1.x,
+        y: v2.y + v1.y,
+        z:v2.z + v1.z
+    }
+}
+
+
+
+function vektorski(v1,v2) {
+    return {
+        x: v1.y*v2.z - v1.z *v2.y,
+        y: v1.z*v2.x - v1.x *v2.z,
+        z: v1.x*v2.y - v1.y *v2.x,
+    }
+}
+
+
+function skalarni(v1,v2) {
+    return v1.x*v2.x + v1.y*v2.y + v1.z*v2.z;
+}
+
+function duzina(v1)
+{
+    let sqrrt = Math.sqrt(Math.pow(v1.x,2)+Math.pow(v1.y,2)+Math.pow(v1.z,2))
+    return sqrrt;
+}
+
+function normalizacija(v,duzina) {
+    if (duzina == 0) {
+        return;
+    }
+    return {
+        x: v.x/duzina,
+        y: v.y/duzina,
+        z: v.z/duzina
+
+    }
+}
+
+
+function presek(p,q) {
+    const t = (NEAR - p.z) / (q.z -p.z)
+    return {
+        x: p.x + t * (q.x-p.x),
+        y: p.y + t * (q.y-p.y),
+        z: p.z + t * (q.z-p.z),
+        u: p.u + t * (q.u-p.u),
+        v: p.v + t * (q.v-p.v),
+        wx: p.wx + t * (q.wx-p.wx),
+        wy: p.wy + t * (q.wy-p.wy),
+        wz: p.wz + t * (q.wz-p.wz),
+        nx: p.nx + t * (q.nx-p.nx),
+        ny: p.ny + t * (q.ny-p.ny),
+        nz: p.nz + t * (q.nz-p.nz),
+        vid: p.vid + t * (q.vid-p.vid),
+        lr: p.lr + t * (q.lr-p.lr), lg: p.lg + t * (q.lg-p.lg), lb: p.lb + t * (q.lb-p.lb),
+        
+    }
+}
+
+
+
+function tekstura(u,v) {
+    let x = Math.floor(u * tex.width);
+    let y = Math.floor((1-v) * tex.height);
+    x = Math.max(0,Math.min(tex.width -1,x));
+    y = Math.max(0,Math.min(tex.height -1,y));
+    const i = (y * tex.width +x)* 4;
+    // KORAK 13: tekstura je u sRGB; za racun osvetljenja treba linearna vrednost od 0 do 1
+    if (gama) return [dekod[tex.data[i]], dekod[tex.data[i+1]], dekod[tex.data[i+2]]];
+    return [tex.data[i] / 255, tex.data[i+1] / 255, tex.data[i+2] / 255];
+}   
+
+
+
+function pripremaTrouglova(vs,fs) {
+    let centri = [];
+    let normale = [];
+    let normaleTemena = []
+    for (const v of vs)  {
+        normaleTemena.push({x:0,y:0,z:0});
+    }
+    console.log(normaleTemena.length)
+
+    for(let t= 0; t< fs.length; t++) {
+        let a = vs[fs[t][0]];
+        let b = vs[fs[t][1]];
+        let c = vs[fs[t][2]];
+        const centar = {
+            x: (a.x + b.x + c.x) / 3,
+            y: (a.y + b.y + c.y) / 3,
+            z: (a.z + b.z + c.z) / 3,
+        }; 
+        const str_jedan = oduzimanjevektora(a,b)
+        const str_dva = oduzimanjevektora(a,c)
+        const normala = vektorski(str_jedan, str_dva);
+        
+
+        normaleTemena[fs[t][0]].x += normala.x;
+        normaleTemena[fs[t][0]].y += normala.y;
+        normaleTemena[fs[t][0]].z += normala.z;
+            
+         normaleTemena[fs[t][1]].x += normala.x;
+        normaleTemena[fs[t][1]].y += normala.y;
+        normaleTemena[fs[t][1]].z += normala.z;
+
+        normaleTemena[fs[t][2]].x += normala.x;
+        normaleTemena[fs[t][2]].y += normala.y;
+        normaleTemena[fs[t][2]].z += normala.z;
+
+
+        const duz = duzina(normala);
+        const jed_norm = normalizacija(normala, duz);
+
+        
+        centri.push(centar);
+        normale.push(jed_norm);
+    }
+
+    for(let i =0;i<normaleTemena.length;i++) {
+            let d = duzina(normaleTemena[i]);
+        if(d === 0) {
+            normaleTemena[i] = {x:0,y:1,z:0};
+
+        } else {
+          normaleTemena[i] =   normalizacija(normaleTemena[i],d);
+        }
+    }
+    return {centri,normale,normaleTemena}
+}
+
+
+
+
+const materijal = { 
+    kambijent: 0.1,
+    kdifuzno: 0.9,
+    kodsjaj:0.5,
+    sjajnost: 32,
+} 
+
+// KORAK 14: pod kao mreza POD_N x POD_N kvadrata u ravni y = minY (ispod kengura)
+const brTrouglovaKengura = fs.length;
+const brTemenaKengura = vs.length;
+const yPod = minY;
+const POD_N = 60;
+const podPola = 1.3 * svetlost_model.polupr_R;
+{
+    const p0 = vs.length, t0 = vts.length;
+    for (let j = 0; j <= POD_N; j++) {
+        for (let i = 0; i <= POD_N; i++) {
+            vs.push({ x: cX - podPola + 2 * podPola * i / POD_N, y: yPod, z: cZ - podPola + 2 * podPola * j / POD_N });
+            vts.push({ u: i / POD_N, v: j / POD_N });
+        }
+    }
+    const ind = (i, j) => j * (POD_N + 1) + i;
+    for (let j = 0; j < POD_N; j++) {
+        for (let i = 0; i < POD_N; i++) {
+            // redosled temena je izabran tako da normala gleda nagore (+y)
+            const a = ind(i, j), b = ind(i, j + 1), c = ind(i + 1, j + 1), d = ind(i + 1, j);
+            fs.push([p0 + a, p0 + b, p0 + c]);  fts.push([t0 + a, t0 + b, t0 + c]);
+            fs.push([p0 + a, p0 + c, p0 + d]);  fts.push([t0 + a, t0 + c, t0 + d]);
+        }
+    }
+}
+const materijalPoda = { kambijent: 0.04, kdifuzno: 0.8, kodsjaj: 0, sjajnost: 16 };   // pod je mat: bez odsjaja (i brze)
+let trenutniMaterijal = materijal;
+let trenutnaVidljivost = 1;   // KORAK 15
+const svetloPoda = new Float32Array(3 * vs.length);   // osvetljenje u temenima poda (r, g, b)
+
+// KORAK 14: tekstura poda - blaga sahovska tabla (linearne vrednosti)
+function teksturaPoda(u, v) {
+    const s = (Math.floor(u * 12) + Math.floor(v * 12)) % 2;
+    return s === 0 ? [0.20, 0.19, 0.17] : [0.12, 0.115, 0.105];
+}
+
+const trouglovi = pripremaTrouglova(vs,fs);
+
+// =====================================================================
+// KORAK 15: hijerarhija granicnih opsega (BVH) nad trouglovima kengura
+// (knjiga, gl. 10.1). Gradi se jednom, jer se kengur ne pomera.
+// =====================================================================
+const velicina = Math.max(maxX - minX, maxY - minY, maxZ - minZ);
+const LIST_MAX = 4;              // najvise trouglova u listu
+const bvhIndeksi = new Int32Array(brTrouglovaKengura);
+const bvhCvorovi = [];           // { minx..maxz, levo, desno, start, broj, dubina }
+
+// centri trouglova po osama, kao nizovi brojeva (brze sortiranje)
+const centriX = new Float64Array(brTrouglovaKengura);
+const centriY = new Float64Array(brTrouglovaKengura);
+const centriZ = new Float64Array(brTrouglovaKengura);
+// "ravan" zapis stabla za brz obilazak: 6 granica po cvoru + deca + opseg trouglova
+let bvhGr, bvhLevo, bvhDesno, bvhStart, bvhBroj;
+
+function napraviBVH() {
+    for (let i = 0; i < brTrouglovaKengura; i++) {
+        bvhIndeksi[i] = i;
+        centriX[i] = trouglovi.centri[i].x; centriY[i] = trouglovi.centri[i].y; centriZ[i] = trouglovi.centri[i].z;
+    }
+    gradiCvor(0, brTrouglovaKengura, 0);
+    const n = bvhCvorovi.length;
+    bvhGr = new Float64Array(6 * n);
+    bvhLevo = new Int32Array(n); bvhDesno = new Int32Array(n);
+    bvhStart = new Int32Array(n); bvhBroj = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+        const c = bvhCvorovi[i];
+        bvhGr[6*i] = c.minx; bvhGr[6*i+1] = c.miny; bvhGr[6*i+2] = c.minz;
+        bvhGr[6*i+3] = c.maxx; bvhGr[6*i+4] = c.maxy; bvhGr[6*i+5] = c.maxz;
+        bvhLevo[i] = c.levo; bvhDesno[i] = c.desno; bvhStart[i] = c.start; bvhBroj[i] = c.broj;
+    }
+    console.log("BVH:", n, "cvorova");
+}
+
+function gradiCvor(start, kraj, dubina) {
+    // granicni kvadar svih temena trouglova u ovom cvoru
+    const c = { minx: Infinity, miny: Infinity, minz: Infinity,
+                maxx: -Infinity, maxy: -Infinity, maxz: -Infinity,
+                levo: -1, desno: -1, start, broj: kraj - start, dubina };
+    // i granice centara (po njima biramo osu podele)
+    let cminx = Infinity, cminy = Infinity, cminz = Infinity, cmaxx = -Infinity, cmaxy = -Infinity, cmaxz = -Infinity;
+    let minx = Infinity, miny = Infinity, minz = Infinity, maxx = -Infinity, maxy = -Infinity, maxz = -Infinity;
+    for (let i = start; i < kraj; i++) {
+        const t = bvhIndeksi[i];
+        for (let k = 0; k < 3; k++) {
+            const v = vs[fs[t][k]];
+            if (v.x < minx) minx = v.x;  if (v.x > maxx) maxx = v.x;
+            if (v.y < miny) miny = v.y;  if (v.y > maxy) maxy = v.y;
+            if (v.z < minz) minz = v.z;  if (v.z > maxz) maxz = v.z;
+        }
+        const x = centriX[t], y = centriY[t], z = centriZ[t];
+        if (x < cminx) cminx = x;  if (x > cmaxx) cmaxx = x;
+        if (y < cminy) cminy = y;  if (y > cmaxy) cmaxy = y;
+        if (z < cminz) cminz = z;  if (z > cmaxz) cmaxz = z;
+    }
+    c.minx = minx; c.miny = miny; c.minz = minz; c.maxx = maxx; c.maxy = maxy; c.maxz = maxz;
+    const id = bvhCvorovi.length;
+    bvhCvorovi.push(c);
+    if (kraj - start <= LIST_MAX) return id;        // list
+
+    // podela po najduzoj osi, na medijani centara
+    const ex = cmaxx - cminx, ey = cmaxy - cminy, ez = cmaxz - cminz;
+    const kljuc = (ex >= ey && ex >= ez) ? centriX : (ey >= ez ? centriY : centriZ);
+    const deo = Array.from(bvhIndeksi.subarray(start, kraj)).sort((p, q) => kljuc[p] - kljuc[q]);
+    bvhIndeksi.set(deo, start);
+    const sredina = (start + kraj) >> 1;
+    c.levo = gradiCvor(start, sredina, dubina + 1);
+    c.desno = gradiCvor(sredina, kraj, dubina + 1);
+    c.broj = 0;                                     // unutrasnji cvor nema svoje trouglove
+    return id;
+}
+napraviBVH();
+
+// statistika (za rad i za ispis na ekranu)
+const stat = { zraka: 0, cvorova: 0, testova: 0 };
+
+// presek zraka i kvadra ("slab" test): za svaku osu interval t ulaska i izlaska
+function zrakKvadar(ci, ox, oy, oz, ix, iy, iz, tmax) {
+    const g = 6 * ci;
+    let t1 = (bvhGr[g] - ox) * ix, t2 = (bvhGr[g+3] - ox) * ix;
+    let tmin = t1 < t2 ? t1 : t2, tmx = t1 < t2 ? t2 : t1;
+    t1 = (bvhGr[g+1] - oy) * iy; t2 = (bvhGr[g+4] - oy) * iy;
+    if (t1 > t2) { const p = t1; t1 = t2; t2 = p; }
+    if (t1 > tmin) tmin = t1;
+    if (t2 < tmx) tmx = t2;
+    t1 = (bvhGr[g+2] - oz) * iz; t2 = (bvhGr[g+5] - oz) * iz;
+    if (t1 > t2) { const p = t1; t1 = t2; t2 = p; }
+    if (t1 > tmin) tmin = t1;
+    if (t2 < tmx) tmx = t2;
+    return tmx >= (tmin > 0 ? tmin : 0) && tmin <= tmax;
+}
+
+// presek zraka i trougla (Meler-Trumbore). Vraca t ili -1.
+function zrakTrougao(t, ox, oy, oz, dx, dy, dz) {
+    stat.testova++;
+    const A = vs[fs[t][0]], B = vs[fs[t][1]], C = vs[fs[t][2]];
+    const e1x = B.x - A.x, e1y = B.y - A.y, e1z = B.z - A.z;
+    const e2x = C.x - A.x, e2y = C.y - A.y, e2z = C.z - A.z;
+    const px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x;
+    const det = e1x * px + e1y * py + e1z * pz;
+    if (Math.abs(det) < 1e-12) return -1;           // zrak paralelan sa trouglom
+    const inv = 1 / det;
+    const sx = ox - A.x, sy = oy - A.y, sz = oz - A.z;
+    const u = (sx * px + sy * py + sz * pz) * inv;
+    if (u < 0 || u > 1) return -1;
+    const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x;
+    const v = (dx * qx + dy * qy + dz * qz) * inv;
+    if (v < 0 || u + v > 1) return -1;
+    return (e2x * qx + e2y * qy + e2z * qz) * inv;
+}
+
+// obilazak BVH stablom. Ako je "bilo_koji" true, staje na prvom preseku (dovoljno za senke).
+// Vraca { t, trougao } najblizeg preseka sa tmin < t < tmax, ili null.
+const stekBVH = new Int32Array(64);
+function presekBVH(ox, oy, oz, dx, dy, dz, tmin, tmax, bilo_koji) {
+    stat.zraka++;
+    const ix = 1 / dx, iy = 1 / dy, iz = 1 / dz;
+    let vrh = 0, najbolji = -1, najboljiT = tmax;
+    stekBVH[vrh++] = 0;
+    while (vrh > 0) {
+        const ci = stekBVH[--vrh];
+        stat.cvorova++;
+        if (!zrakKvadar(ci, ox, oy, oz, ix, iy, iz, najboljiT)) continue;   // promasen kvadar -> preskoci podstablo
+        if (bvhLevo[ci] < 0) {                                           // list: testiraj trouglove
+            for (let i = bvhStart[ci]; i < bvhStart[ci] + bvhBroj[ci]; i++) {
+                const t = zrakTrougao(bvhIndeksi[i], ox, oy, oz, dx, dy, dz);
+                if (t > tmin && t < najboljiT) {
+                    najboljiT = t; najbolji = bvhIndeksi[i];
+                    if (bilo_koji) return { t, trougao: najbolji };
+                }
+            }
+        } else {
+            stekBVH[vrh++] = bvhLevo[ci];
+            stekBVH[vrh++] = bvhDesno[ci];
+        }
+    }
+    return najbolji >= 0 ? { t: najboljiT, trougao: najbolji } : null;
+}
+
+// isti upit bez strukture: svaki trougao (samo za poredjenje brzine, taster N)
+function presekBezStrukture(ox, oy, oz, dx, dy, dz, tmin, tmax) {
+    for (let t = 0; t < brTrouglovaKengura; t++) {
+        const s = zrakTrougao(t, ox, oy, oz, dx, dy, dz);
+        if (s > tmin && s < tmax) return true;
+    }
+    return false;
+}
+
+// senke na kenguru: zrak iz svakog temena ka svetlu (1 = osvetljeno, 0 = u senci)
+let senke_zraci = true;   // taster R
+const vidljivost = new Float32Array(vs.length).fill(1);
+function izracunajVidljivost() {
+    const S = svetlost_model.pozicija;
+    const eps = 0.002 * velicina;           // pomeraj duz normale, protiv "akni senke"
+    for (let i = 0; i < brTemenaKengura; i++) {
+        const P = vs[i], N = trouglovi.normaleTemena[i];
+        if (N.x * (S.x - P.x) + N.y * (S.y - P.y) + N.z * (S.z - P.z) <= 0) { vidljivost[i] = 1; continue; }
+        const ox = P.x + N.x * eps, oy = P.y + N.y * eps, oz = P.z + N.z * eps;
+        // pravac nije normalizovan: t = 1 je tacno svetlo, pa trazimo presek sa 0 < t < 1
+        const pogodak = presekBVH(ox, oy, oz, S.x - ox, S.y - oy, S.z - oz, 1e-6, 1, true);
+        vidljivost[i] = pogodak ? 0 : 1;
+    }
+}
+
+// pravac zraka u svetu kroz piksel (px, py): obrnuto od screen, project i wTc
+function smerIzKamere(px, py) {
+    const xn = (px + 0.5) / img.width * 2 - 1;
+    const yn = 1 - (py + 0.5) / img.height * 2;
+    let x = xn / f, y = yn / f, z = 1;
+    // wTc rotira prvo za -yaw pa za -pitch; inverz: prvo vrati nagib, pa skretanje
+    let c = Math.cos(-cam.pitch), s = Math.sin(-cam.pitch);
+    [y, z] = [y * c + z * s, -y * s + z * c];
+    c = Math.cos(-cam.yaw); s = Math.sin(-cam.yaw);
+    [x, z] = [x * c - z * s, x * s + z * c];
+    return { x, y, z };
+}
+
+// senke na podu: zrak iz piksela poda ka svetlu.
+// Tacku poda dobijamo kao presek zraka iz kamere sa ravni y = yPod.
+// Ubrzanje: koren BVH-a (kvadar oko celog kengura) projektujemo na pod iz svetla.
+// Van tog pravougaonika senke sigurno nema, pa tamo zrak ne pustamo uopste.
+function senkeZracimaNaPodu() {
+    const S = svetlost_model.pozicija;
+    // otisak granicnog kvadra na podu
+    const k = bvhCvorovi[0];
+    let fminx = Infinity, fmaxx = -Infinity, fminz = Infinity, fmaxz = -Infinity;
+    for (let i = 0; i < 8; i++) {
+        const x = i & 1 ? k.maxx : k.minx, y = i & 2 ? k.maxy : k.miny, z = i & 4 ? k.maxz : k.minz;
+        if (y >= S.y) { fminx = -Infinity; fmaxx = Infinity; fminz = -Infinity; fmaxz = Infinity; break; }
+        const s = (yPod - S.y) / (y - S.y);
+        const X = S.x + (x - S.x) * s, Z = S.z + (z - S.z) * s;
+        fminx = Math.min(fminx, X); fmaxx = Math.max(fmaxx, X);
+        fminz = Math.min(fminz, Z); fmaxz = Math.max(fmaxz, Z);
+    }
+    // isto sto i smerIzKamere, ali sa sinusima i kosinusima izracunatim jednom po frejmu
+    const cp = Math.cos(-cam.pitch), sp = Math.sin(-cam.pitch);
+    const cy = Math.cos(-cam.yaw), sy = Math.sin(-cam.yaw);
+    for (let py = 0; py < img.height; py++) {
+        const yn = (1 - (py + 0.5) / img.height * 2) / f;
+        for (let px = 0; px < img.width; px++) {
+            const i = py * img.width + px;
+            if (matBuff[i] !== 1) continue;
+            const xn = ((px + 0.5) / img.width * 2 - 1) / f;
+            const y1 = yn * cp + sp, z1 = -yn * sp + cp;
+            const dx = xn * cy - z1 * sy, dz = xn * sy + z1 * cy, dy = y1;
+            if (dy >= 0) continue;
+            const t = (yPod - cam.y) / dy;
+            const X = cam.x + t * dx, Z = cam.z + t * dz;
+            if (X < fminx || X > fmaxx || Z < fminz || Z > fmaxz) continue;   // sigurno nije u senci
+            const Y = yPod + 1e-4;
+            if (presekBVH(X, Y, Z, S.x - X, S.y - Y, S.z - Z, 1e-6, 1, true)) {
+                img.data[4*i] *= TAMA_SENKE;
+                img.data[4*i+1] *= TAMA_SENKE;
+                img.data[4*i+2] *= TAMA_SENKE;
+            }
+        }
+    }
+}
+
+// taster N: isti zraci senke za temena kengura, sa BVH i bez njega
+function uporediBrzinu() {
+    const S = svetlost_model.pozicija, eps = 0.002 * velicina;
+    let t0 = performance.now();
+    stat.testova = 0;
+    let saBVH = 0;
+    for (let i = 0; i < brTemenaKengura; i++) {
+        const P = vs[i], N = trouglovi.normaleTemena[i];
+        const ox = P.x + N.x * eps, oy = P.y + N.y * eps, oz = P.z + N.z * eps;
+        if (presekBVH(ox, oy, oz, S.x - ox, S.y - oy, S.z - oz, 1e-6, 1, true)) saBVH++;
+    }
+    const msBVH = performance.now() - t0, testBVH = stat.testova;
+    t0 = performance.now();
+    stat.testova = 0;
+    let bez = 0;
+    for (let i = 0; i < brTemenaKengura; i++) {
+        const P = vs[i], N = trouglovi.normaleTemena[i];
+        const ox = P.x + N.x * eps, oy = P.y + N.y * eps, oz = P.z + N.z * eps;
+        if (presekBezStrukture(ox, oy, oz, S.x - ox, S.y - oy, S.z - oz, 1e-6, 1)) bez++;
+    }
+    const msBez = performance.now() - t0;
+    console.log(`BVH: ${testBVH} testova, ${msBVH.toFixed(1)} ms | bez strukture: ${stat.testova} testova, ${msBez.toFixed(1)} ms | u senci: ${saBVH} / ${bez}`);
+    return { testBVH, msBVH, testBez: stat.testova, msBez, saBVH, bez };
+}
+
+// prikaz BVH kvadara Brezenhamovim linijama (taster B menja dubinu, 0 = iskljuceno)
+let bvhDubina = 0;
+function nacrtajBVH() {
+    for (const c of bvhCvorovi) {
+        if (c.dubina !== bvhDubina - 1) continue;
+        const t = [];
+        for (let k = 0; k < 8; k++) {
+            t.push(wTc({ x: k & 1 ? c.maxx : c.minx, y: k & 2 ? c.maxy : c.miny, z: k & 4 ? c.maxz : c.minz }));
+        }
+        const ivice = [[0,1],[2,3],[4,5],[6,7],[0,2],[1,3],[4,6],[5,7],[0,4],[1,5],[2,6],[3,7]];
+        for (const [p, q] of ivice) {
+            if (t[p].z < NEAR || t[q].z < NEAR) continue;
+            drawLine(screen(project(t[p])), screen(project(t[q])));
+        }
+    }
+}
+console.log(Object.keys(trouglovi))
+
+console.log(trouglovi.centri.length);
+console.log(trouglovi.normale.length);
+
+
+// (materijal je premesten iznad poda, vidi KORAK 14)
+
+
+
+
+function izracunajSvetlinu(tacka, normala) {
+            const L = oduzimanjevektora(tacka, svetlost_model.pozicija);
+
+            const d = duzina(L);
+            const n = normalizacija(L,d);
+            const V = oduzimanjevektora(tacka, cam);
+            const vd = duzina(V) 
+            const v = normalizacija(V,vd);
+            const H = sabiranjevektora(v,n);
+            const hd = duzina(H);
+            const h = normalizacija(H,hd);
+            const difuse = Math.max(0,skalarni(normala,n));
+            let odsjaj = 0;
+            if(difuse > 0) {
+                odsjaj = Math.pow(Math.max(0,skalarni(normala,h)),materijal.sjajnost);
+            }
+            const slabljenje = Math.min(1, 1/ (svetlost_model.c1 + svetlost_model.c2*d + svetlost_model.c3*d*d))
+            
+    const dif = Math.min(1, materijal.kambijent+materijal.kdifuzno * slabljenje * difuse);
+    const spec = slabljenje * materijal.kodsjaj * odsjaj;
+    return {dif,spec};
+}
+
+// KORAK 12/13: osvetljenje u pikselu, samo sa brojevima (bez novih objekata),
+// jer se poziva za svaki piksel. Sabira doprinose svih ukljucenih svetala, po kanalima.
+const rezultat = { r: 0, g: 0, b: 0, sr: 0, sg: 0, sb: 0 };
+function osvetliPiksel(px, py, pz, nx, ny, nz) {
+    // normala posle interpolacije nije jedinicna -> normalizuj
+    const dn = Math.sqrt(nx*nx + ny*ny + nz*nz);
+    nx /= dn; ny /= dn; nz /= dn;
+    // V: od tacke ka kameri (isti za sva svetla)
+    let vx = cam.x - px, vy = cam.y - py, vz = cam.z - pz;
+    const dv = Math.sqrt(vx*vx + vy*vy + vz*vz);
+    vx /= dv; vy /= dv; vz /= dv;
+
+    // ambijent (belo)
+    rezultat.r = rezultat.g = rezultat.b = trenutniMaterijal.kambijent;
+    rezultat.sr = rezultat.sg = rezultat.sb = 0;
+    dodajSvetlo(svetlost_model, px, py, pz, nx, ny, nz, vx, vy, vz);
+    if (drugo_svetlo.ukljuceno) dodajSvetlo(drugo_svetlo, px, py, pz, nx, ny, nz, vx, vy, vz);
+}
+
+function dodajSvetlo(s, px, py, pz, nx, ny, nz, vx, vy, vz) {
+    // L: od tacke ka svetlu
+    let lx = s.pozicija.x - px, ly = s.pozicija.y - py, lz = s.pozicija.z - pz;
+    const d = Math.sqrt(lx*lx + ly*ly + lz*lz);
+    lx /= d; ly /= d; lz /= d;
+    const difuse = nx*lx + ny*ly + nz*lz;
+    if (difuse <= 0) return;                 // tacka okrenuta od svetla
+    let odsjaj = 0;
+    if (trenutniMaterijal.kodsjaj > 0) {             // mat materijal: odsjaj se ne racuna (Math.pow je skup)
+        // H = normalize(L + V)
+        let hx = lx + vx, hy = ly + vy, hz = lz + vz;
+        const dh = Math.sqrt(hx*hx + hy*hy + hz*hz);
+        hx /= dh; hy /= dh; hz /= dh;
+        odsjaj = Math.pow(Math.max(0, nx*hx + ny*hy + nz*hz), trenutniMaterijal.sjajnost);
+    }
+    const slabljenje = s.jacina * Math.min(1, 1 / (s.c1 + s.c2*d + s.c3*d*d));   // f_att (knjiga, str. 131)
+
+    // KORAK 15: glavno svetlo je zaklonjeno u senci (drugo svetlo nema senke)
+    const vid = (s === svetlost_model) ? trenutnaVidljivost : 1;
+    const kd = trenutniMaterijal.kdifuzno * slabljenje * difuse * vid;
+    const ks = trenutniMaterijal.kodsjaj * slabljenje * odsjaj * vid;
+    rezultat.r += kd * s.boja.r;  rezultat.sr += ks * s.boja.r;
+    rezultat.g += kd * s.boja.g;  rezultat.sg += ks * s.boja.g;
+    rezultat.b += kd * s.boja.b;  rezultat.sb += ks * s.boja.b;
+}
+
+
+
+
+
+// KORAK 14: projektivne senke (knjiga, gl. 8.5.1)
+// Svako teme kengura se projektuje na ravan poda duz zraka od svetla:
+//   P' = S + (P - S) * (yPod - Sy) / (Py - Sy)
+// Dobijeni "spljosteni" trouglovi se rasterizuju samo u masku (stencil), a zatim se
+// svaki piksel poda koji je u maski zatamni TACNO JEDNOM (inace bi se preklopljeni
+// trouglovi senke zatamnili vise puta).
+let senke_proj = false;  // taster P (od koraka 15 podrazumevano iskljucene - koriste se zraci)
+const TAMA_SENKE = 0.45;
+function nacrtajProjektivneSenke() {
+    const S = svetlost_model.pozicija;
+    maskaSenke.fill(0);
+    for (let t = 0; t < brTrouglovaKengura; t++) {
+        // trouglovi okrenuti od svetla daju istu senku, pa ih preskacemo
+        const cen = trouglovi.centri[t], nor = trouglovi.normale[t];
+        if (!nor) continue;
+        if (nor.x * (S.x - cen.x) + nor.y * (S.y - cen.y) + nor.z * (S.z - cen.z) <= 0) continue;
+        const f = fs[t];
+        const p = [];
+        let ok = true;
+        for (let k = 0; k < 3; k++) {
+            const v = vs[f[k]];
+            if (v.y >= S.y) { ok = false; break; }    // teme iznad svetla nema senku na podu
+            const s = (yPod - S.y) / (v.y - S.y);
+            p.push(wTc({ x: S.x + (v.x - S.x) * s, y: yPod, z: S.z + (v.z - S.z) * s }));
+        }
+        if (!ok) continue;
+        for (const deo of iseciBliskomRavni(p[0], p[1], p[2])) {
+            upisiUMasku(screen(project(deo[0])), screen(project(deo[1])), screen(project(deo[2])));
+        }
+    }
+    // zatamni piksele poda koji su u maski
+    for (let i = 0; i < maskaSenke.length; i++) {
+        if (maskaSenke[i] === 1 && matBuff[i] === 1) {
+            img.data[4*i] *= TAMA_SENKE;
+            img.data[4*i+1] *= TAMA_SENKE;
+            img.data[4*i+2] *= TAMA_SENKE;
+        }
+    }
+}
+
+// isto odsecanje kao u frame(), samo za x, y, z (vraca 0, 1 ili 2 trougla)
+function iseciBliskomRavni(a, b, c) {
+    if (a.z >= NEAR && b.z >= NEAR && c.z >= NEAR) return [[a, b, c]];
+    const arr = [a, b, c], pol = [];
+    for (let i = 0; i < 3; i++) {
+        const p = arr[i], q = arr[(i + 1) % 3];
+        if (p.z >= NEAR) pol.push(p);
+        if ((p.z >= NEAR) !== (q.z >= NEAR)) {
+            const t = (NEAR - p.z) / (q.z - p.z);
+            pol.push({ x: p.x + t * (q.x - p.x), y: p.y + t * (q.y - p.y), z: NEAR });
+        }
+    }
+    if (pol.length < 3) return [];
+    if (pol.length === 3) return [[pol[0], pol[1], pol[2]]];
+    return [[pol[0], pol[1], pol[2]], [pol[0], pol[2], pol[3]]];
+}
+
+// rasterizacija trougla samo u masku: dovoljno je da piksel pripada trouglu,
+// jer i senka i pod leze u istoj ravni (dubinski test nije potreban)
+function upisiUMasku(a, b, c) {
+    let minx = Math.max(0, Math.floor(Math.min(a.x, b.x, c.x)));
+    let maxx = Math.min(img.width - 1, Math.ceil(Math.max(a.x, b.x, c.x)));
+    let miny = Math.max(0, Math.floor(Math.min(a.y, b.y, c.y)));
+    let maxy = Math.min(img.height - 1, Math.ceil(Math.max(a.y, b.y, c.y)));
+    for (let y = miny; y <= maxy; y++) {
+        for (let x = minx; x <= maxx; x++) {
+            const px = x + 0.5, py = y + 0.5;
+            const w0 = (c.x - b.x) * (py - b.y) - (c.y - b.y) * (px - b.x);
+            const w1 = (a.x - c.x) * (py - c.y) - (a.y - c.y) * (px - c.x);
+            const w2 = (b.x - a.x) * (py - a.y) - (b.y - a.y) * (px - a.x);
+            if ((w0 >= 0 && w1 >= 0 && w2 >= 0) || (w0 <= 0 && w1 <= 0 && w2 <= 0)) {
+                maskaSenke[y * img.width + x] = 1;
+            }
+        }
+    }
+}
+
+function nacrtajSvetlo(svetlo) {
+      const svetloCam = wTc(svetlo.pozicija);
+      const cr = 255 * Math.min(1, svetlo.boja.r), cg = 255 * Math.min(1, svetlo.boja.g), cb = 255 * Math.min(1, svetlo.boja.b);
+            if (svetloCam.z < NEAR) {
+                return;
+            }
+           const s = screen(project(svetloCam));
+            for (let dx =-3; dx<=3;dx++) {
+                for(let dy = -3;dy<=3;dy++)
+                {
+                    const px = Math.round(s.x+dx);
+                    const py = Math.round(s.y+dy);
+                    if(px < 0 || px >= img.width || py < 0 || py >= img.height) {
+                        continue;
+                    } 
+                    const ind = py * img.width + px;
+                    if(svetloCam.z < zBuff[ind]) {
+                        setPixel(px,py,cr,cg,cb);
+                    } 
+                }
+            }    
+}
+
+
+
+
+
+let prethodno = performance.now();
+let svetlo = {x:0.7,y: 0.6,z: -0.7}
+function frame() {
+    const sada = performance.now();
+    const dt = Math.min((sada - prethodno) / 1000, 0.1);
+    prethodno = sada;
+
+    
+   
+ const speed = 5* dt;
+
+
+    const fx = Math.sin(cam.yaw), fz = Math.cos(cam.yaw);   // forward
+    const rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw);  // right
+    if (keys.has("w")) { cam.x += fx * speed; cam.z += fz * speed; }
+    if (keys.has("s")) { cam.x -= fx * speed; cam.z -= fz * speed; }
+    if (keys.has("d")) { cam.x += rx * speed; cam.z += rz * speed; }
+    if (keys.has("a")) { cam.x -= rx * speed; cam.z -= rz * speed; }
+    if (keys.has("arrowup"))   { svetlost_model.visina_H += speed}
+    if (keys.has("arrowdown"))   { svetlost_model.visina_H -= speed }
+    if (keys.has("arrowleft"))   { svetlost_model.polupr_R += speed }
+    if (keys.has("arrowright"))   { svetlost_model.polupr_R -= speed }
+    svetlost_model.polupr_R = Math.max(1, svetlost_model.polupr_R);
+    
+if (keys.has("control")) { cam.y -= speed; }
+if (keys.has("shift")) { cam.y += speed; }
+    
+  
+
+    
+
+    //svetlo
+
+    if (!svetlost_model.rucno) {   // KORAK 16: kad je svetlo postavljeno klikom, orbita se ne racuna
+    if (svetlost_model.pauza != true) {
+        svetlost_model.ugao_orbite+= svetlost_model.brzina * dt;
+    }
+    svetlost_model.pozicija.x = cX + (svetlost_model.polupr_R * Math.cos(svetlost_model.ugao_orbite));
+    svetlost_model.pozicija.z = cZ + (svetlost_model.polupr_R * Math.sin(svetlost_model.ugao_orbite));
+    svetlost_model.pozicija.y = cY + svetlost_model.visina_H;
+    }
+    const bs = hsvURgb(svetlost_model.nijansa, svetlost_model.zasicenost, 1);
+    svetlost_model.boja.r = bs.r; svetlost_model.boja.g = bs.g; svetlost_model.boja.b = bs.b;
+
+
+
+
+
+
+
+        clear();                           
+
+    
+        const camVs = vs.map((v) => wTc(v));
+        // KORAK 15: senke na kenguru (zrak iz svakog temena ka svetlu)
+        stat.zraka = 0; stat.cvorova = 0; stat.testova = 0;
+        const t0 = performance.now();
+        if (senke_zraci) izracunajVidljivost(); else vidljivost.fill(1);
+        // KORAK 14: svetlo u temenima poda (normala poda je (0, 1, 0))
+        trenutniMaterijal = materijalPoda;
+        trenutnaVidljivost = 1;   // KORAK 15: senke na podu se racunaju zracima po pikselu
+        for (let i = brTemenaKengura; i < vs.length; i++) {
+            osvetliPiksel(vs[i].x, vs[i].y, vs[i].z, 0, 1, 0);
+            svetloPoda[3*i] = rezultat.r; svetloPoda[3*i+1] = rezultat.g; svetloPoda[3*i+2] = rezultat.b;
+        }
+        // (od koraka 13 sve se racuna po pikselu, pa svetlina po temenu vise ne treba)
+        const lista = []
+              for (let t=0;t< fs.length;t++) {
+            const face = fs[t];
+            const auv = vts[fts[t][0]];
+            const buv = vts[fts[t][1]];
+            const cuv = vts[fts[t][2]];
+
+
+            let a = { 
+                ...camVs[face[0]],
+                u: auv.u, 
+                v: auv.v, 
+                wx: vs[face[0]].x,
+                wy: vs[face[0]].y,
+                wz: vs[face[0]].z,
+                nx: trouglovi.normaleTemena[face[0]].x,
+                ny: trouglovi.normaleTemena[face[0]].y,
+                nz: trouglovi.normaleTemena[face[0]].z,
+                vid: vidljivost[face[0]],
+                lr: svetloPoda[3*face[0]], lg: svetloPoda[3*face[0]+1], lb: svetloPoda[3*face[0]+2],
+            };
+
+
+
+
+
+            let b = { 
+                ...camVs[face[1]], 
+                u: buv.u, 
+                v: buv.v ,
+                 wx: vs[face[1]].x,
+                wy: vs[face[1]].y,
+                wz: vs[face[1]].z,
+                nx: trouglovi.normaleTemena[face[1]].x,
+                ny: trouglovi.normaleTemena[face[1]].y,
+                nz: trouglovi.normaleTemena[face[1]].z,
+                vid: vidljivost[face[1]],
+                lr: svetloPoda[3*face[1]], lg: svetloPoda[3*face[1]+1], lb: svetloPoda[3*face[1]+2],
+                };
+                    
+
+
+                  let c = { 
+                      ...camVs[face[2]], 
+                      u: cuv.u, 
+                      v: cuv.v , 
+                     wx: vs[face[2]].x,
+                wy: vs[face[2]].y,
+                wz: vs[face[2]].z,
+                nx: trouglovi.normaleTemena[face[2]].x,
+                ny: trouglovi.normaleTemena[face[2]].y,
+                nz: trouglovi.normaleTemena[face[2]].z,
+                vid: vidljivost[face[2]],
+                lr: svetloPoda[3*face[2]], lg: svetloPoda[3*face[2]+1], lb: svetloPoda[3*face[2]+2],
+
+                  };
+
+
+
+
+
+            const str_jedan = oduzimanjevektora(a,b)
+            const str_dva = oduzimanjevektora(a,c)
+            const normala = vektorski(str_jedan, str_dva);
+            const duz = duzina(normala);
+            const jed_norm = normalizacija(normala, duz);
+            const odbacivanje = skalarni(jed_norm,a);
+            if(odbacivanje > 0) {
+                continue;
+            }
+                       let delovi = [];
+            let poligon = [];
+
+            if (a.z < NEAR && b.z < NEAR && c.z < NEAR) {
+                continue;
+            } 
+            else if (a.z >= NEAR && b.z >= NEAR && c.z >= NEAR) {
+                delovi.push({a,b,c});
+            } else {
+                let arr = [a,b,c];
+                for (let i = 0; i< 3;i++) {
+                    let p = arr[i];
+                    let q = arr[(i+1) % 3];
+                    if (p.z >= NEAR) {
+                        poligon.push(p)
+                    }
+                    if ((p.z >= NEAR) !== (q.z >= NEAR)) {
+                        poligon.push(presek(p,q))
+                    }
+                }
+                    delovi.push({ a: poligon[0], b: poligon[1], c: poligon[2] 
+                    })
+                    if (poligon.length == 4) {
+                    delovi.push({ a: poligon[0], b: poligon[2], c: poligon[3] 
+                    })
+                    }
+            }
+
+                
+            // let svetlina_skalarni  = skalarni(jed_norm, svetlo);
+            // const svetlina = 0.1 +0.9 * Math.max(0,svetlina_skalarni);
+            
+                    for( let deo of delovi ) {
+                    lista.push({
+                          mat: t >= brTrouglovaKengura ? 1 : 0,
+                          id: t,
+                          a: {
+                            ...deo.a,
+                            ...screen(project(deo.a)), 
+                            },
+         
+                            b: {
+                            ...deo.b,
+                            ...screen(project(deo.b)), 
+                            },
+         
+                            c: {
+                            ...deo.c,
+                            ...screen(project(deo.c)), 
+                            },
+         
+                   
+                    })
+                }
+        }
+        // lista.sort((p,q) => q.depth - p.depth);
+        for (const el of lista) {
+            fillTriangle(el);
+        }  
+         if (senke_proj) nacrtajProjektivneSenke();
+         if (senke_zraci) senkeZracimaNaPodu();
+         const msSenke = performance.now() - t0;
+         if (bvhDubina > 0) nacrtajBVH();
+         nacrtajSvetlo(svetlost_model);
+         if (drugo_svetlo.ukljuceno) nacrtajSvetlo(drugo_svetlo);
+            ctx.putImageData(img, 0, 0);
+            // KORAK 15: statistika na ekranu
+            ctx.fillStyle = "#50FF50";
+            ctx.font = "12px monospace";
+            ctx.fillText(`zraka: ${stat.zraka}  cvorova: ${stat.cvorova}  testova trougla: ${stat.testova}`, 8, 16);
+            ctx.fillText(`bez BVH bi bilo: ${stat.zraka * brTrouglovaKengura} testova trougla`, 8, 30);
+            if (poslednjiKlik) ctx.fillText(poslednjiKlik, 8, 44);
+            // nisan u sredini ekrana dok je mis zakljucan (desni klik bira tu tacku)
+            if (document.pointerLockElement === grafika) {
+                ctx.fillRect(grafika.width / 2 - 6, grafika.height / 2, 13, 1);
+                ctx.fillRect(grafika.width / 2, grafika.height / 2 - 6, 1, 13);
+            }
+            requestAnimationFrame(frame);
+
+}
+  let tex;
+
+const image = new Image();
+image.onload = () => {
+    const c = document.createElement("canvas");
+    c.width = image.width;
+    c.height = image.height;
+    const cx = c.getContext("2d");
+    cx.drawImage(image,0,0);
+    tex = cx.getImageData(0,0,c.width,c.height);
+
+    requestAnimationFrame(frame)
+}
+    image.onerror = () => console.log("Slika nije učitana, proveri ime i putanju");
+    image.src = "Kangaroo_texture.png";
+
+
+
+grafika.addEventListener("click", () => grafika.requestPointerLock());
+
+// =====================================================================
+// KORAK 16: desni klik -> rej kasting iz kamere kroz piksel (knjiga, gl. 6.3)
+// Najblizi presek sa kengurom trazi se kroz BVH, a sa podom analiticki.
+// Svetlo se postavlja malo ispred pogodjene tacke, duz normale.
+// =====================================================================
+let oznacenTrougao = -1;
+let poslednjiKlik = "";
+function klikNaPiksel(px, py) {
+    const d = smerIzKamere(px, py);
+    stat.testova = 0;
+    const pogodak = presekBVH(cam.x, cam.y, cam.z, d.x, d.y, d.z, 1e-6, Infinity, false);
+    let t = pogodak ? pogodak.t : Infinity;
+    let normala = pogodak ? trouglovi.normale[pogodak.trougao] : null;
+    let naPodu = false;
+    if (d.y < 0) {                                   // presek sa ravni poda
+        const tp = (yPod - cam.y) / d.y;
+        const X = cam.x + tp * d.x, Z = cam.z + tp * d.z;
+        if (tp < t && Math.abs(X - cX) <= podPola && Math.abs(Z - cZ) <= podPola) {
+            t = tp; normala = { x: 0, y: 1, z: 0 }; naPodu = true;
+        }
+    }
+    if (t === Infinity) { poslednjiKlik = "promasaj"; return null; }
+    const P = { x: cam.x + t * d.x, y: cam.y + t * d.y, z: cam.z + t * d.z };
+    // normala mora gledati ka kameri
+    if (normala.x * d.x + normala.y * d.y + normala.z * d.z > 0) normala = { x: -normala.x, y: -normala.y, z: -normala.z };
+    const odmak = 0.35 * velicina;
+    svetlost_model.rucno = true;
+    svetlost_model.pozicija.x = P.x + normala.x * odmak;
+    svetlost_model.pozicija.y = P.y + normala.y * odmak;
+    svetlost_model.pozicija.z = P.z + normala.z * odmak;
+    oznacenTrougao = (pogodak && !naPodu) ? pogodak.trougao : -1;
+    poslednjiKlik = naPodu ? `pogodak: pod, t = ${t.toFixed(2)}`
+                           : `pogodak: trougao #${pogodak.trougao}, t = ${t.toFixed(2)}, testova: ${stat.testova}`;
+    console.log(poslednjiKlik);
+    return { P, t, naPodu, trougao: oznacenTrougao };
+}
+
+grafika.addEventListener("contextmenu", e => {
+    e.preventDefault();                                 // bez menija pregledaca
+    let px, py;
+    if (document.pointerLockElement === grafika) {      // mis zakljucan: tacka u sredini ekrana
+        px = grafika.width / 2; py = grafika.height / 2;
+    } else {                                            // platno je razvuceno CSS-om -> preracunaj u piksele platna
+        px = e.offsetX * grafika.width / grafika.clientWidth;
+        py = e.offsetY * grafika.height / grafika.clientHeight;
+    }
+    klikNaPiksel(Math.floor(px), Math.floor(py));
+});
+document.addEventListener("mousemove", e => {
+    if (document.pointerLockElement !== grafika) return;
+    cam.yaw   += e.movementX * 0.0003;
+    cam.pitch += e.movementY * 0.0003;
+    cam.pitch = Math.max(-1.5, Math.min(1, cam.pitch));
+});
